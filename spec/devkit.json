@@ -1,0 +1,66 @@
+{
+  "name": "GlyphDeck DevKit",
+  "version": "2.32.1",
+  "specs": [
+    {
+      "file": "cartridge-spec-v1.md",
+      "title": "Cartridge spec 1.1: versioning, profiles and language"
+    },
+    {
+      "file": "manifest-v1.md",
+      "title": "Cartridge manifest"
+    },
+    {
+      "file": "runtime-api-v1.md",
+      "title": "Core runtime API (cartridge spec 1.0)"
+    },
+    {
+      "file": "droid-api-v2.md",
+      "title": "Droid API v2 (Core 1.1)"
+    },
+    {
+      "file": "device-display-v1.md",
+      "title": "Device display (Core 1.1)"
+    },
+    {
+      "file": "asset-formats-v1.md",
+      "title": "Baked asset formats"
+    },
+    {
+      "file": "sprite-map-api-v1.md",
+      "title": "GlyphKit 2D runtime"
+    },
+    {
+      "file": "glyphkit-primitives-v1.md",
+      "title": "GlyphKit gameplay primitives"
+    },
+    {
+      "file": "state-export-v1.md",
+      "title": "Cartridge state export"
+    },
+    {
+      "file": "pause-options-v1.md",
+      "title": "Cartridge pause-menu options"
+    },
+    {
+      "file": "scene-api-v1.md",
+      "title": "3D Scene API"
+    },
+    {
+      "file": "hud-format-v1.md",
+      "title": "Declarative HUD format"
+    },
+    {
+      "file": "instruments-v1.md",
+      "title": "Chip instruments"
+    },
+    {
+      "file": "music-v2.md",
+      "title": "Chip music v2"
+    },
+    {
+      "file": "multiplayer-wire-v1.md",
+      "title": "Local multiplayer wire protocol"
+    }
+  ]
+}

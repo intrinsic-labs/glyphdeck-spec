@@ -1,0 +1,10 @@
+{
+  "incoming": [
+    { "stream": "players", "seq": 8 },
+    { "stream": "players", "seq": 6 },
+    { "stream": "players", "seq": 8 },
+    { "stream": "bolts", "seq": 1 },
+    { "stream": "players", "seq": 9 }
+  ],
+  "accepted": [true, false, false, true, true]
+}

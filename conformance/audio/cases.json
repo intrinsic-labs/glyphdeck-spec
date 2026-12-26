@@ -1,0 +1,939 @@
+{
+  "format": 1,
+  "sampleRate": 22050,
+  "samplesPerCase": 512,
+  "tolerance": 2,
+  "cases": [
+    {
+      "name": "classic-pulse50",
+      "kind": "score",
+      "why": "the pre-instrument voice — this case is the byte-for-byte guard",
+      "score": {
+        "id": "conf-classic",
+        "tempo": 120,
+        "channels": [
+          { "wave": "pulse50", "volume": 0.9, "notes": [["A4", 1], ["C5", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "classic-named",
+      "kind": "score",
+      "why": "instrument:\"classic\" must render identically to no instrument",
+      "score": {
+        "id": "conf-classic-named",
+        "tempo": 120,
+        "channels": [
+          { "wave": "pulse50", "instrument": "classic", "volume": 0.9, "notes": [["A4", 1], ["C5", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "unknown-instrument",
+      "kind": "score",
+      "why": "a name neither console knows falls back to classic, never to silence",
+      "score": {
+        "id": "conf-unknown",
+        "tempo": 120,
+        "channels": [
+          { "wave": "pulse50", "instrument": "theremin", "volume": 0.9, "notes": [["A4", 1], ["C5", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "lead",
+      "kind": "score",
+      "score": {
+        "id": "conf-lead", "tempo": 96,
+        "channels": [{ "wave": "pulse50", "instrument": "lead", "volume": 0.9, "notes": [["E4", 2]] }]
+      }
+    },
+    {
+      "name": "hollowLead",
+      "kind": "score",
+      "score": {
+        "id": "conf-hollow", "tempo": 96,
+        "channels": [{ "wave": "pulse25", "instrument": "hollowLead", "volume": 0.9, "notes": [["E4", 2]] }]
+      }
+    },
+    {
+      "name": "reed",
+      "kind": "score",
+      "score": {
+        "id": "conf-reed", "tempo": 96,
+        "channels": [{ "wave": "pulse50", "instrument": "reed", "volume": 0.9, "notes": [["A3", 2]] }]
+      }
+    },
+    {
+      "name": "pluck",
+      "kind": "score",
+      "score": {
+        "id": "conf-pluck", "tempo": 96,
+        "channels": [{ "wave": "triangle", "instrument": "pluck", "volume": 1, "notes": [["D4", 2]] }]
+      }
+    },
+    {
+      "name": "bell",
+      "kind": "score",
+      "why": "FM: index decay over a sine carrier",
+      "score": {
+        "id": "conf-bell", "tempo": 60,
+        "channels": [{ "wave": "triangle", "instrument": "bell", "volume": 1, "notes": [["C5", 2]] }]
+      }
+    },
+    {
+      "name": "marimba",
+      "kind": "score",
+      "score": {
+        "id": "conf-marimba", "tempo": 96,
+        "channels": [{ "wave": "triangle", "instrument": "marimba", "volume": 1, "notes": [["G4", 1]] }]
+      }
+    },
+    {
+      "name": "glass",
+      "kind": "score",
+      "why": "FM and vibrato together",
+      "score": {
+        "id": "conf-glass", "tempo": 48,
+        "channels": [{ "wave": "triangle", "instrument": "glass", "volume": 0.8, "notes": [["F4", 2]] }]
+      }
+    },
+    {
+      "name": "organ",
+      "kind": "score",
+      "why": "a flat (non-decaying) FM index and a zero-length decay stage",
+      "score": {
+        "id": "conf-organ", "tempo": 96,
+        "channels": [{ "wave": "pulse50", "instrument": "organ", "volume": 0.9, "notes": [["C4", 2]] }]
+      }
+    },
+    {
+      "name": "strings",
+      "kind": "score",
+      "score": {
+        "id": "conf-strings", "tempo": 60,
+        "channels": [{ "wave": "triangle", "instrument": "strings", "volume": 0.8, "notes": [["G3", 2]] }]
+      }
+    },
+    {
+      "name": "pad",
+      "kind": "score",
+      "why": "the long attack — the first samples are the envelope, not the wave",
+      "score": {
+        "id": "conf-pad", "tempo": 40,
+        "channels": [{ "wave": "pulse50", "instrument": "pad", "volume": 0.8, "notes": [["A3", 2]] }]
+      }
+    },
+    {
+      "name": "flute",
+      "kind": "score",
+      "score": {
+        "id": "conf-flute", "tempo": 60,
+        "channels": [{ "wave": "triangle", "instrument": "flute", "volume": 0.9, "notes": [["D5", 2]] }]
+      }
+    },
+    {
+      "name": "bass",
+      "kind": "score",
+      "score": {
+        "id": "conf-bass", "tempo": 96,
+        "channels": [{ "wave": "triangle", "instrument": "bass", "volume": 1, "notes": [["E2", 2]] }]
+      }
+    },
+    {
+      "name": "growlBass",
+      "kind": "score",
+      "score": {
+        "id": "conf-growl", "tempo": 96,
+        "channels": [{ "wave": "triangle", "instrument": "growlBass", "volume": 1, "notes": [["A2", 2]] }]
+      }
+    },
+    {
+      "name": "short-note-truncation",
+      "kind": "score",
+      "why": "a note shorter than attack+decay+release: the envelope truncates, never re-times",
+      "score": {
+        "id": "conf-short", "tempo": 240,
+        "channels": [{ "wave": "pulse50", "instrument": "pad", "volume": 1, "notes": [["C6", 0.25], ["C6", 0.25]] }]
+      }
+    },
+    {
+      "name": "instrument-mix",
+      "kind": "score",
+      "why": "three instrument channels summed and soft-clipped together",
+      "score": {
+        "id": "conf-mix", "tempo": 120,
+        "channels": [
+          { "wave": "pulse50", "instrument": "lead", "volume": 0.8, "notes": [["A4", 1], ["B4", 1]] },
+          { "wave": "pulse25", "instrument": "glass", "volume": 0.6, "notes": [["E5", 2]] },
+          { "wave": "triangle", "instrument": "bass", "volume": 1, "notes": [["A2", 1], ["E2", 1]] }
+        ]
+      }
+    },
+    { "name": "sfx-jump-0", "kind": "sfx", "sfx": "jump", "variant": 0 },
+    { "name": "sfx-jump-1", "kind": "sfx", "sfx": "jump", "variant": 1 },
+    { "name": "sfx-jump-2", "kind": "sfx", "sfx": "jump", "variant": 2 },
+    { "name": "sfx-jump-3", "kind": "sfx", "sfx": "jump", "variant": 3 },
+    { "name": "sfx-menuTick-1", "kind": "sfx", "sfx": "menuTick", "variant": 1 },
+    { "name": "sfx-confirm-2", "kind": "sfx", "sfx": "confirm", "variant": 2 },
+    { "name": "sfx-back-1", "kind": "sfx", "sfx": "back", "variant": 1 },
+    { "name": "sfx-denied-1", "kind": "sfx", "sfx": "denied", "variant": 1 },
+    { "name": "sfx-shoot-2", "kind": "sfx", "sfx": "shoot", "variant": 2 },
+    { "name": "sfx-pickup-3", "kind": "sfx", "sfx": "pickup", "variant": 3 },
+    { "name": "sfx-powerUp-1", "kind": "sfx", "sfx": "powerUp", "variant": 1 },
+    { "name": "sfx-fanfare-0", "kind": "sfx", "sfx": "fanfare", "variant": 0 },
+    { "name": "sfx-gameOver-0", "kind": "sfx", "sfx": "gameOver", "variant": 0 },
+    {
+      "name": "velocity-classic",
+      "kind": "score",
+      "why": "per-note velocity on the classic path: 1.0, 0.5, 0.15 of the same note",
+      "score": {
+        "id": "conf-vel-classic",
+        "tempo": 120,
+        "channels": [
+          { "wave": "pulse50", "volume": 0.9, "notes": [["A4", 1], ["A4", 1, 0.5], ["A4", 1, 0.15]] }
+        ]
+      }
+    },
+    {
+      "name": "velocity-instrument",
+      "kind": "score",
+      "why": "and on the instrument path, where it folds into the same level product",
+      "score": {
+        "id": "conf-vel-lead",
+        "tempo": 120,
+        "channels": [
+          { "wave": "pulse50", "instrument": "lead", "volume": 0.9, "notes": [["E4", 1], ["E4", 1, 0.5], ["E4", 1, 0.15]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-k",
+      "kind": "score",
+      "random": 7,
+      "why": "a v1 drum, now pinned: the recipe language must not have moved it",
+      "score": {
+        "id": "conf-drum-k",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["k", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-s",
+      "kind": "score",
+      "random": 7,
+      "why": "a v1 drum, now pinned: the recipe language must not have moved it",
+      "score": {
+        "id": "conf-drum-s",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["s", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-h",
+      "kind": "score",
+      "random": 7,
+      "why": "a v1 drum, now pinned: the recipe language must not have moved it",
+      "score": {
+        "id": "conf-drum-h",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["h", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-o",
+      "kind": "score",
+      "random": 7,
+      "why": "a music-v2 drum letter",
+      "score": {
+        "id": "conf-drum-o",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["o", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-t",
+      "kind": "score",
+      "random": 7,
+      "why": "a music-v2 drum letter",
+      "score": {
+        "id": "conf-drum-t",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["t", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-c",
+      "kind": "score",
+      "random": 7,
+      "why": "a music-v2 drum letter",
+      "score": {
+        "id": "conf-drum-c",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["c", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-r",
+      "kind": "score",
+      "random": 7,
+      "why": "a music-v2 drum letter",
+      "score": {
+        "id": "conf-drum-r",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["r", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-m",
+      "kind": "score",
+      "random": 7,
+      "why": "a music-v2 drum letter",
+      "score": {
+        "id": "conf-drum-m",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["m", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "drum-x",
+      "kind": "score",
+      "random": 7,
+      "why": "a music-v2 drum letter",
+      "score": {
+        "id": "conf-drum-x",
+        "tempo": 90,
+        "channels": [
+          { "wave": "noise", "volume": 0.9, "notes": [["x", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "kit-classic",
+      "kind": "score",
+      "random": 7,
+      "why": "the classic kit across kick, snare, closed and open hat",
+      "score": {
+        "id": "conf-kit-classic",
+        "tempo": 100,
+        "channels": [
+          { "wave": "noise", "instrument": "classic", "volume": 0.9, "notes": [["k", 1], ["s", 1], ["h", 0.5], ["o", 0.5]] }
+        ]
+      }
+    },
+    {
+      "name": "kit-tight",
+      "kind": "score",
+      "random": 7,
+      "why": "the tight kit across kick, snare, closed and open hat",
+      "score": {
+        "id": "conf-kit-tight",
+        "tempo": 100,
+        "channels": [
+          { "wave": "noise", "instrument": "tight", "volume": 0.9, "notes": [["k", 1], ["s", 1], ["h", 0.5], ["o", 0.5]] }
+        ]
+      }
+    },
+    {
+      "name": "kit-boom",
+      "kind": "score",
+      "random": 7,
+      "why": "the boom kit across kick, snare, closed and open hat",
+      "score": {
+        "id": "conf-kit-boom",
+        "tempo": 100,
+        "channels": [
+          { "wave": "noise", "instrument": "boom", "volume": 0.9, "notes": [["k", 1], ["s", 1], ["h", 0.5], ["o", 0.5]] }
+        ]
+      }
+    },
+    {
+      "name": "kit-brush",
+      "kind": "score",
+      "random": 7,
+      "why": "the brush kit across kick, snare, closed and open hat",
+      "score": {
+        "id": "conf-kit-brush",
+        "tempo": 100,
+        "channels": [
+          { "wave": "noise", "instrument": "brush", "volume": 0.9, "notes": [["k", 1], ["s", 1], ["h", 0.5], ["o", 0.5]] }
+        ]
+      }
+    },
+    {
+      "name": "kit-inferred-wave",
+      "kind": "score",
+      "random": 7,
+      "why": "a kit name with no wave is percussion — identical to spelling out noise",
+      "score": {
+        "id": "conf-kit-inferred",
+        "tempo": 100,
+        "channels": [
+          { "instrument": "boom", "volume": 0.9, "notes": [["k", 1], ["t", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "swing-eighth",
+      "kind": "score",
+      "why": "the default shuffle unit at 0.4",
+      "score": {
+        "id": "conf-swing-8",
+        "tempo": 120,
+        "swing": 0.4,
+        "channels": [
+          { "wave": "pulse50", "volume": 0.9, "notes": [["A4", 0.5], ["C5", 0.5], ["E5", 0.5], ["C5", 0.5]] }
+        ]
+      }
+    },
+    {
+      "name": "swing-sixteenth",
+      "kind": "score",
+      "why": "the finer shuffle unit at 0.3",
+      "score": {
+        "id": "conf-swing-16",
+        "tempo": 120,
+        "swing": 0.3,
+        "swingUnit": "sixteenth",
+        "channels": [
+          { "wave": "pulse50", "volume": 0.9, "notes": [["A4", 0.25], ["C5", 0.25], ["E5", 0.25], ["C5", 0.25], ["A4", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "tempo-map-step",
+      "kind": "score",
+      "why": "piecewise constant: 60 BPM then 150",
+      "score": {
+        "id": "conf-tempo-step",
+        "tempo": 60,
+        "tempoMap": [{ "atBeat": 0, "tempo": 60 }, { "atBeat": 2, "tempo": 150 }],
+        "channels": [
+          { "wave": "pulse50", "volume": 0.9, "notes": [["A4", 1], ["A4", 1], ["C5", 1], ["C5", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "tempo-map-ramp",
+      "kind": "score",
+      "why": "a linear-in-beats ramp: the logarithmic integral",
+      "score": {
+        "id": "conf-tempo-ramp",
+        "tempo": 60,
+        "tempoMap": [{ "atBeat": 0, "tempo": 60, "ramp": true }, { "atBeat": 4, "tempo": 180 }],
+        "channels": [
+          { "wave": "pulse50", "volume": 0.9, "notes": [["A4", 1], ["A4", 1], ["A4", 1], ["A4", 1]] }
+        ]
+      }
+    },
+    {
+      "name": "pan-left",
+      "kind": "score",
+      "why": "hard left: the right side is exactly silent",
+      "score": {
+        "id": "conf-pan-left",
+        "tempo": 96,
+        "channels": [
+          { "wave": "pulse50", "instrument": "lead", "volume": 0.9, "pan": -1, "notes": [["E4", 2]] }
+        ]
+      }
+    },
+    {
+      "name": "pan-right",
+      "kind": "score",
+      "why": "hard right",
+      "score": {
+        "id": "conf-pan-right",
+        "tempo": 96,
+        "channels": [
+          { "wave": "pulse50", "instrument": "lead", "volume": 0.9, "pan": 1, "notes": [["E4", 2]] }
+        ]
+      }
+    },
+    {
+      "name": "pan-center",
+      "kind": "score",
+      "why": "center: unity on both sides, and no right fixture at all",
+      "score": {
+        "id": "conf-pan-center",
+        "tempo": 96,
+        "channels": [
+          { "wave": "pulse50", "instrument": "lead", "volume": 0.9, "pan": 0, "notes": [["E4", 2]] }
+        ]
+      }
+    },
+    {
+      "name": "pan-partial",
+      "kind": "score",
+      "why": "half left: the equal-power law off the endpoints",
+      "score": {
+        "id": "conf-pan-partial",
+        "tempo": 96,
+        "channels": [
+          { "wave": "pulse50", "instrument": "lead", "volume": 0.9, "pan": -0.5, "notes": [["E4", 2]] }
+        ]
+      }
+    },
+    {
+      "name": "effect-room",
+      "kind": "score",
+      "why": "the room send, dry + wet",
+      "score": {
+        "id": "conf-fx-room",
+        "tempo": 120,
+        "effect": "room",
+        "channels": [
+          { "wave": "pulse50", "instrument": "pluck", "volume": 0.9, "send": 0.8, "notes": [["C5", 0.5], [null, 1.5]] }
+        ]
+      }
+    },
+    {
+      "name": "effect-tape",
+      "kind": "score",
+      "why": "the tape send, dry + wet",
+      "score": {
+        "id": "conf-fx-tape",
+        "tempo": 120,
+        "effect": "tape",
+        "channels": [
+          { "wave": "pulse50", "instrument": "pluck", "volume": 0.9, "send": 0.8, "notes": [["C5", 0.5], [null, 1.5]] }
+        ]
+      }
+    },
+    {
+      "name": "effect-hall",
+      "kind": "score",
+      "why": "the hall send, dry + wet",
+      "score": {
+        "id": "conf-fx-hall",
+        "tempo": 120,
+        "effect": "hall",
+        "channels": [
+          { "wave": "pulse50", "instrument": "pluck", "volume": 0.9, "send": 0.8, "notes": [["C5", 0.5], [null, 1.5]] }
+        ]
+      }
+    },
+    {
+      "name": "effect-tail-wrap",
+      "kind": "score",
+      "why": "the loop seam: a note at the END, its tail folded back under sample 0",
+      "score": {
+        "id": "conf-fx-wrap",
+        "tempo": 120,
+        "effect": "hall",
+        "channels": [
+          { "wave": "pulse50", "instrument": "bell", "volume": 1, "send": 1, "notes": [[null, 1.5], ["C5", 0.5]] }
+        ]
+      }
+    },
+    {
+      "name": "mix-twelve-channels",
+      "kind": "score",
+      "random": 7,
+      "samples": 1024,
+      "why": "the new ceiling: twelve channels, panned, two of them sending, master soft clip",
+      "score": {
+        "id": "conf-twelve",
+        "tempo": 100,
+        "effect": "hall",
+        "channels": [
+          { "wave": "pulse50", "instrument": "lead", "volume": 0.5, "pan": -0.2, "notes": [["E5", 1], ["G5", 1]] },
+          { "wave": "pulse25", "instrument": "hollowLead", "volume": 0.4, "pan": 0.2, "notes": [["B4", 2]] },
+          { "wave": "triangle", "instrument": "bass", "volume": 0.6, "notes": [["E2", 2]] },
+          { "wave": "noise", "instrument": "tight", "volume": 0.5, "notes": [["k", 0.5], ["h", 0.5], ["s", 0.5], ["h", 0.5]] },
+          { "instrument": "nylonGuitar", "volume": 0.4, "pan": -0.6, "notes": [["B3", 1], ["E4", 1]] },
+          { "instrument": "ePiano", "volume": 0.4, "pan": 0.6, "notes": [["G4", 2]] },
+          { "instrument": "violins", "volume": 0.35, "pan": -0.4, "send": 0.5, "notes": [["B4", 2]] },
+          { "instrument": "cello", "volume": 0.35, "pan": 0.4, "send": 0.5, "notes": [["E3", 2]] },
+          { "instrument": "brassSection", "volume": 0.3, "notes": [["E4", 1, 0.8], ["G4", 1, 0.5]] },
+          { "instrument": "warmPad", "volume": 0.3, "pan": -0.8, "notes": [["E3", 2]] },
+          { "instrument": "subBass", "volume": 0.5, "notes": [["E1", 2]] },
+          { "instrument": "timpani", "volume": 0.5, "pan": 0.8, "notes": [["E2", 1], [null, 1]] }
+        ]
+      }
+    },
+    {
+      "name": "long-duration",
+      "kind": "score",
+      "why": "past the old 120 s ceiling: 250 s of loop, sampled at the top",
+      "score": {
+        "id": "conf-long",
+        "tempo": 60,
+        "channels": [
+          {
+            "wave": "pulse50",
+            "volume": 0.8,
+            "notes": [["A4", 4], [null, 60], ["C5", 4], [null, 60], ["E5", 4], [null, 60], ["A4", 4], [null, 54]]
+          }
+        ]
+      }
+    },
+    {
+      "name": "triplet-grid",
+      "kind": "score",
+      "why": "what a ticksPerBeat 12 composition lowers to: thirds of a beat",
+      "score": {
+        "id": "conf-triplet",
+        "tempo": 120,
+        "channels": [
+          {
+            "wave": "pulse25",
+            "instrument": "marimba",
+            "volume": 0.9,
+            "notes": [["C5", 0.3333333333333333], ["E5", 0.3333333333333333], ["G5", 0.3333333333333333], ["C6", 1]]
+          }
+        ]
+      }
+    },
+    {
+      "name": "hifi-44100",
+      "kind": "score",
+      "samples": 1024,
+      "why": "the optional rate: the same music, twice the samples",
+      "score": {
+        "id": "conf-hifi",
+        "tempo": 96,
+        "sampleRate": 44100,
+        "channels": [
+          { "wave": "pulse50", "instrument": "glass", "volume": 0.9, "notes": [["A4", 2]] }
+        ]
+      }
+    },
+    {
+      "name": "nylonGuitar",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-nylonGuitar",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "nylonGuitar", "volume": 0.9, "notes": [["E3", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "electricGuitar",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-electricGuitar",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "electricGuitar", "volume": 0.9, "notes": [["A3", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "mutedGuitar",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-mutedGuitar",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "mutedGuitar", "volume": 0.9, "notes": [["E2", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "harp",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-harp",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "harp", "volume": 0.9, "notes": [["C5", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "koto",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-koto",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "koto", "volume": 0.9, "notes": [["A4", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "slapBass",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-slapBass",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "slapBass", "volume": 0.9, "notes": [["A1", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "ePiano",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-ePiano",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "ePiano", "volume": 0.9, "notes": [["F4", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "musicBox",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-musicBox",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "musicBox", "volume": 0.9, "notes": [["C6", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "celesta",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-celesta",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "celesta", "volume": 0.9, "notes": [["G5", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "softKeys",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-softKeys",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "softKeys", "volume": 0.9, "notes": [["C4", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "violins",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-violins",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "violins", "volume": 0.9, "notes": [["A4", 4]] }
+        ]
+      },
+      "skip": 4096
+    },
+    {
+      "name": "cello",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-cello",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "cello", "volume": 0.9, "notes": [["C3", 4]] }
+        ]
+      },
+      "skip": 3072
+    },
+    {
+      "name": "pizzicato",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-pizzicato",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "pizzicato", "volume": 0.9, "notes": [["D4", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "brassSection",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-brassSection",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "brassSection", "volume": 0.9, "notes": [["C4", 4]] }
+        ]
+      },
+      "skip": 2048
+    },
+    {
+      "name": "frenchHorn",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-frenchHorn",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "frenchHorn", "volume": 0.9, "notes": [["F3", 4]] }
+        ]
+      },
+      "skip": 2560
+    },
+    {
+      "name": "trumpet",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-trumpet",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "trumpet", "volume": 0.9, "notes": [["A4", 4]] }
+        ]
+      },
+      "skip": 512
+    },
+    {
+      "name": "oboe",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-oboe",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "oboe", "volume": 0.9, "notes": [["D5", 4]] }
+        ]
+      },
+      "skip": 512
+    },
+    {
+      "name": "clarinet",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-clarinet",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "clarinet", "volume": 0.9, "notes": [["G3", 4]] }
+        ]
+      },
+      "skip": 1024
+    },
+    {
+      "name": "choirAah",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-choirAah",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "choirAah", "volume": 0.9, "notes": [["E4", 4]] }
+        ]
+      },
+      "skip": 6144
+    },
+    {
+      "name": "timpani",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-timpani",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "timpani", "volume": 0.9, "notes": [["G2", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "superSaw",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-superSaw",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "superSaw", "volume": 0.9, "notes": [["C4", 4]] }
+        ]
+      },
+      "skip": 512
+    },
+    {
+      "name": "subBass",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-subBass",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "subBass", "volume": 0.9, "notes": [["C2", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "synthPluck",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-synthPluck",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "synthPluck", "volume": 0.9, "notes": [["E4", 4]] }
+        ]
+      }
+    },
+    {
+      "name": "warmPad",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-warmPad",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "warmPad", "volume": 0.9, "notes": [["A3", 4]] }
+        ]
+      },
+      "skip": 8192
+    },
+    {
+      "name": "brightLead",
+      "kind": "score",
+      "random": 7,
+      "score": {
+        "id": "conf-brightLead",
+        "tempo": 60,
+        "channels": [
+          { "wave": "pulse50", "instrument": "brightLead", "volume": 0.9, "notes": [["C5", 4]] }
+        ]
+      }
+    }
+  ],
+  "rotation": {
+    "why": "the round-robin + skip sequence both consoles must produce",
+    "skipFraction": 0.25,
+    "randoms": [0.9, 0.1, 0.5, 0.99, 0.05, 0.4, 0.7, 0.2, 0.8, 0.3, 0.01, 0.6],
+    "plays": [
+      "jump", "jump", "jump", "jump", "jump", "jump",
+      "menuTick", "menuTick", "menuTick",
+      "fanfare", "fanfare", "denied"
+    ]
+  }
+}

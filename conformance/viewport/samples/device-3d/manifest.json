@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "spec": "1.1",
+  "id": "device-3d",
+  "title": "STONE VALLEY",
+  "description": "Walk beneath standing stones in a moonlit valley. More cells resolve finer geometry.",
+  "runtime": "realtime",
+  "display": "device",
+  "screen": { "cellWidth": 6,
+    "width": 72,
+    "height": 24
+  },
+  "capabilities": [
+    "scene3d"
+  ],
+  "profiles": [
+    "scene3d"
+  ],
+  "scripts": [
+    "valley.js"
+  ],
+  "colors": 32,
+  "palette": [
+    "#000000",
+    "#e1e5df",
+    "#929a98",
+    "#535d60",
+    "#a44441",
+    "#ae8052",
+    "#778258",
+    "#4b765f",
+    "#527a79",
+    "#506878",
+    "#78638a",
+    "#a5657b",
+    "#d98073",
+    "#91ae81",
+    "#b2af78",
+    "#8da0b4",
+    "#172027",
+    "#303d42",
+    "#6e7d82",
+    "#b5c0bb",
+    "#542d30",
+    "#754e36",
+    "#444d2b",
+    "#183d35",
+    "#234d50",
+    "#1d2d44",
+    "#40324f",
+    "#552c40",
+    "#d1ae7d",
+    "#88b5aa",
+    "#b4a0c5",
+    "#d39ab1"
+  ]
+}

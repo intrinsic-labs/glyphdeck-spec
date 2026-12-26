@@ -1,0 +1,156 @@
+# Cartridge pause-menu options — v1 (normative)
+
+**[ADDED — DevKit version deliberately unstamped; see §Versioning]**
+
+The console's pause menu is console chrome. Before this, a cartridge's only
+purchase on it was `gameMenuLabel`: one row, whose label the game chose, that
+opened a screen the game drew itself. Anything a player might want to change
+mid-run — a shading variant, an aim-assist level, an invert-Y flag — had to be
+either a whole second menu or nothing.
+
+This is the other half. A cartridge **declares** rows as data; the console
+renders them in its own idiom and drives them with its own input, and calls
+back the instant a value changes. A game's row is built from the same
+label / value / tone / note the console's own EFFECTS row is built from, so it
+does not read as a guest.
+
+Two consequences worth stating up front:
+
+- **You do not draw.** There is no cursor to move, no frame to paint, no
+  layout to get right at two grid sizes. You describe; the console draws.
+- **You own the value.** The console re-reads your whole declaration every time
+  the menu opens, so the row always shows *your* current answer. The console
+  never becomes a second, staler source of truth.
+
+## Declaring
+
+Add `pauseOptions` to the cartridge object — a function (called on every
+pause) or a plain array (fixed for the life of the cartridge). Add
+`onPauseOption` to hear about changes.
+
+```js
+const cartridge = {
+  reset() { this.ramp = 1; },
+  update(dt) {},
+  render() {},
+
+  pauseOptions() {
+    return [
+      { id: 'ramp', label: 'Glyph ramp', note: 'luminance ramp',
+        choices: ['CLASSIC', 'SOFT', 'HARSH'], value: this.ramp },
+    ];
+  },
+
+  onPauseOption(id, value) {
+    if (id === 'ramp') {
+      this.ramp = value;              // value is the new index
+      scene.lighting({ ramp: RAMPS[value] });
+    }
+  },
+};
+```
+
+That is the whole API. `pauseOptions` returning a function's worth of freshly
+built objects on every pause is fine — it is called once per pause, not per
+frame.
+
+## The three kinds
+
+| kind | declare | shows as | `value` in the callback |
+|---|---|---|---|
+| `choice` | `choices: [...]`, `value: index` | `[SOFT]` | the new index (number) |
+| `toggle` | `value: true \| false` | `[ ON ]` / `[ OFF]` | the new flag (boolean) |
+| `action` | neither | `[  A: GO  ]` | `null` |
+
+`kind` may be given explicitly (`kind: 'choice' \| 'toggle' \| 'action'`) and
+wins when present. Omitted, it is **inferred**: a `choices` array means a
+choice, a boolean `value` means a toggle, anything else is an action. That is
+what keeps the common declaration to one line.
+
+### Fields
+
+| field | required | what |
+|---|---|---|
+| `id` | yes | the token handed back to `onPauseOption`. Keep it stable — it is how you tell your rows apart. |
+| `label` | yes | the row's name. The console uppercases it. |
+| `note` | — | the dim aside to its right. |
+| `choices` | choice | the labeled values, in order. |
+| `value` | — | a choice's current index, or a toggle's current flag. |
+
+## Driving
+
+- **A** advances the selected row: a choice steps forward (wrapping), a toggle
+  flips, an action fires.
+- **←/→** step a choice either way — the same reservation Settings makes for
+  its volume faders, and the reason a twelve-value list is not a
+  twelve-press walk.
+
+The console moves the row on screen **first**, then calls
+`onPauseOption(id, value)`. That call is notification, not a request: there is
+no way to refuse it, and the menu will never sit on a value the player did not
+choose. Act on it immediately — your game is frozen, but the change is not a
+promise for later.
+
+An action row never moves; pressing A on it is the whole interaction, and it
+is called with `null`.
+
+## Where the rows land
+
+Under the console's sound rows, above the recorder and quit:
+
+```
+  RESUME            [ A: PLAY ]  back to the game
+  MISSION SELECT    [ A: OPEN ]  the cartridge's own menu      ← gameMenuLabel
+  EFFECTS           [ ON ]       console and game sound
+  MUSIC             [ ON ]       the cartridge's score
+> GLYPH RAMP        [SOFT]       luminance ramp                ← yours
+  DEBUG GRID        [ OFF]       draw the chunk grid           ← yours
+  RECENTER          [  A: GO  ]  put the player back           ← yours
+  RECORDER          [ OFF]       writes a .glyphreel
+  SAVE AND QUIT     [ A: QUIT ]  save and back to the shelf
+```
+
+The panel single-spaces its rows once a long menu would otherwise push the
+last one through the floor. A cartridge that declares nothing produces exactly
+the menu the console has always drawn.
+
+## Limits
+
+| bound | value | over it |
+|---|---|---|
+| options per cartridge | 8 | the rest are dropped |
+| `id` length | 32 | truncated |
+| `label` length | 22 | truncated |
+| `note` length | 28 | truncated |
+| `choices` per option | 12 | that option is dropped |
+| one choice label | 10 | truncated |
+
+## Degrading
+
+Declaring your menu badly is a menu with fewer rows — **never** a fault, and
+never a corrupted menu. The rules, in order:
+
+1. A declaration that isn't an array (or doesn't serialize, or throws) → no
+   options at all. The console draws its own menu, unchanged.
+2. A row missing a non-empty `id` or `label`, a row that isn't an object, an
+   unknown `kind`, an empty or over-wide `choices` → **that row** is dropped;
+   the others survive.
+3. A duplicate `id` → the later row is dropped. The id is what comes back to
+   you, so two rows cannot share one.
+4. A `value` index outside `choices` → **clamped**, not dropped. The row still
+   means something; it just opens at an end of its own list.
+5. Over-long text → truncated to the panel.
+
+The first reason anything was dropped is logged once — repeatedly on device
+would mean a line per pause, which is a log nobody reads.
+
+`onPauseOption` is called under the cartridge's own fault rules: throwing
+inside it faults the cartridge, exactly as throwing inside `update` does.
+Everything *else* on this page is fault-free by construction.
+
+## Versioning
+
+Write
+`typeof cartridge.pauseOptions` nowhere — a cartridge that declares options on
+a console that has never heard of them is simply a cartridge whose options
+nobody reads, which is the same graceful nothing as declaring none.

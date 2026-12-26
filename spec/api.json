@@ -1,0 +1,873 @@
+{
+  "spec": "1.1",
+  "profiles": [
+    "core",
+    "scene3d",
+    "audio",
+    "multiplayer"
+  ],
+  "globals": [
+    {
+      "name": "COLORS",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`COLORS`",
+      "members": [
+        {
+          "name": "amber",
+          "kind": "number",
+          "value": 21
+        },
+        {
+          "name": "black",
+          "kind": "number",
+          "value": 0
+        },
+        {
+          "name": "blue",
+          "kind": "number",
+          "value": 9
+        },
+        {
+          "name": "brightBlue",
+          "kind": "number",
+          "value": 15
+        },
+        {
+          "name": "brightGreen",
+          "kind": "number",
+          "value": 13
+        },
+        {
+          "name": "brightOrange",
+          "kind": "number",
+          "value": 28
+        },
+        {
+          "name": "brightPink",
+          "kind": "number",
+          "value": 31
+        },
+        {
+          "name": "brightPurple",
+          "kind": "number",
+          "value": 30
+        },
+        {
+          "name": "brightRed",
+          "kind": "number",
+          "value": 12
+        },
+        {
+          "name": "brightTeal",
+          "kind": "number",
+          "value": 29
+        },
+        {
+          "name": "brightYellow",
+          "kind": "number",
+          "value": 14
+        },
+        {
+          "name": "charcoal",
+          "kind": "number",
+          "value": 17
+        },
+        {
+          "name": "deepTeal",
+          "kind": "number",
+          "value": 24
+        },
+        {
+          "name": "dimGray",
+          "kind": "number",
+          "value": 3
+        },
+        {
+          "name": "forest",
+          "kind": "number",
+          "value": 23
+        },
+        {
+          "name": "gray",
+          "kind": "number",
+          "value": 2
+        },
+        {
+          "name": "green",
+          "kind": "number",
+          "value": 7
+        },
+        {
+          "name": "ink",
+          "kind": "number",
+          "value": 16
+        },
+        {
+          "name": "maroon",
+          "kind": "number",
+          "value": 20
+        },
+        {
+          "name": "navy",
+          "kind": "number",
+          "value": 25
+        },
+        {
+          "name": "olive",
+          "kind": "number",
+          "value": 22
+        },
+        {
+          "name": "orange",
+          "kind": "number",
+          "value": 5
+        },
+        {
+          "name": "pink",
+          "kind": "number",
+          "value": 11
+        },
+        {
+          "name": "purple",
+          "kind": "number",
+          "value": 10
+        },
+        {
+          "name": "red",
+          "kind": "number",
+          "value": 4
+        },
+        {
+          "name": "silver",
+          "kind": "number",
+          "value": 19
+        },
+        {
+          "name": "slate",
+          "kind": "number",
+          "value": 18
+        },
+        {
+          "name": "teal",
+          "kind": "number",
+          "value": 8
+        },
+        {
+          "name": "violet",
+          "kind": "number",
+          "value": 26
+        },
+        {
+          "name": "white",
+          "kind": "number",
+          "value": 1
+        },
+        {
+          "name": "wine",
+          "kind": "number",
+          "value": 27
+        },
+        {
+          "name": "yellow",
+          "kind": "number",
+          "value": 6
+        }
+      ]
+    },
+    {
+      "name": "console",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`console`",
+      "members": [
+        {
+          "name": "log",
+          "kind": "function",
+          "section": "`console.log(...args)`"
+        }
+      ]
+    },
+    {
+      "name": "events",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`events`",
+      "members": [
+        {
+          "name": "emit",
+          "kind": "function",
+          "section": "`events.emit(name, payload?)`"
+        }
+      ]
+    },
+    {
+      "name": "haptics",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`haptics`",
+      "members": [
+        {
+          "name": "rumble",
+          "kind": "function",
+          "section": "`haptics.rumble(intensity, duration?)`"
+        }
+      ]
+    },
+    {
+      "name": "hud",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`hud`",
+      "members": [
+        {
+          "name": "clear",
+          "kind": "function",
+          "section": "`hud`"
+        },
+        {
+          "name": "flash",
+          "kind": "function",
+          "section": "`hud`"
+        },
+        {
+          "name": "fromScreen",
+          "kind": "function",
+          "section": "`hud`"
+        },
+        {
+          "name": "height",
+          "kind": "number"
+        },
+        {
+          "name": "set",
+          "kind": "function",
+          "section": "`hud`"
+        },
+        {
+          "name": "width",
+          "kind": "number"
+        },
+        {
+          "name": "write",
+          "kind": "function",
+          "section": "`hud`"
+        },
+        {
+          "name": "writeLines",
+          "kind": "function",
+          "section": "`hud`"
+        }
+      ]
+    },
+    {
+      "name": "input",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`input`",
+      "members": [
+        {
+          "name": "controls",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "held",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "leftPadX",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "leftPadY",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "mouseAim",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "mousePadX",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "mousePadY",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "mouseX",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "mouseY",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "pressed",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "rightPadX",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "rightPadY",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "stickX",
+          "kind": "function",
+          "section": "`input`"
+        },
+        {
+          "name": "stickY",
+          "kind": "function",
+          "section": "`input`"
+        }
+      ]
+    },
+    {
+      "name": "multiplayer",
+      "kind": "object",
+      "profile": "multiplayer",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`multiplayer`",
+      "members": [
+        {
+          "name": "broadcast",
+          "kind": "function",
+          "section": "`multiplayer.broadcast(payload, options?)`"
+        },
+        {
+          "name": "browse",
+          "kind": "function",
+          "section": "`multiplayer.browse(mode?)`"
+        },
+        {
+          "name": "host",
+          "kind": "function",
+          "section": "`multiplayer.host()`"
+        },
+        {
+          "name": "join",
+          "kind": "function",
+          "section": "`multiplayer.join(sessionId)`"
+        },
+        {
+          "name": "match",
+          "kind": "object"
+        },
+        {
+          "name": "peers",
+          "kind": "function",
+          "section": "`multiplayer.peers()`"
+        },
+        {
+          "name": "poll",
+          "kind": "function",
+          "section": "`multiplayer.poll()`"
+        },
+        {
+          "name": "send",
+          "kind": "function",
+          "section": "`multiplayer.send(payload, options?)`"
+        },
+        {
+          "name": "sessions",
+          "kind": "function",
+          "section": "`multiplayer.sessions()`"
+        },
+        {
+          "name": "setName",
+          "kind": "function",
+          "section": "`multiplayer.setName(name)`"
+        },
+        {
+          "name": "stats",
+          "kind": "function",
+          "section": "`multiplayer.stats()`"
+        },
+        {
+          "name": "status",
+          "kind": "function",
+          "section": "`multiplayer.status()`"
+        },
+        {
+          "name": "stop",
+          "kind": "function",
+          "section": "`multiplayer.stop()`"
+        }
+      ]
+    },
+    {
+      "name": "multiplayerMatch",
+      "kind": "object",
+      "profile": "multiplayer",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`multiplayerMatch` and `multiplayer.match`",
+      "members": [
+        {
+          "name": "cancel",
+          "kind": "function",
+          "section": "`multiplayer.match.cancel()`"
+        },
+        {
+          "name": "start",
+          "kind": "function",
+          "section": "`multiplayer.match.start(config)`"
+        },
+        {
+          "name": "status",
+          "kind": "function",
+          "section": "`multiplayer.match.status()`"
+        },
+        {
+          "name": "take",
+          "kind": "function",
+          "section": "`multiplayer.match.take()`"
+        }
+      ]
+    },
+    {
+      "name": "music",
+      "kind": "object",
+      "profile": "audio",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`music`",
+      "members": [
+        {
+          "name": "play",
+          "kind": "function",
+          "section": "`music.play(score)`"
+        },
+        {
+          "name": "playing",
+          "kind": "function",
+          "section": "`music.playing()`"
+        },
+        {
+          "name": "position",
+          "kind": "function",
+          "section": "`music.position()`"
+        },
+        {
+          "name": "stop",
+          "kind": "function",
+          "section": "`music.stop()`"
+        }
+      ]
+    },
+    {
+      "name": "scene",
+      "kind": "object",
+      "profile": "scene3d",
+      "installed": "capability:scene3d",
+      "frozen": false,
+      "spec": "scene-api-v1.md",
+      "section": "Availability",
+      "members": [
+        {
+          "name": "billboard",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
+          "name": "camera",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "create",
+          "kind": "function",
+          "section": "Reserved, not implemented **[OPEN]**",
+          "reserved": true
+        },
+        {
+          "name": "draw",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
+          "name": "fog",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "free",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
+          "name": "heightAt",
+          "kind": "function",
+          "section": "Spatial queries **[ADDED in DevKit 2.14.0]**"
+        },
+        {
+          "name": "light",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "lighting",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "limits",
+          "kind": "function",
+          "section": "Budgets **[DERIVED in DevKit 2.14.0]**"
+        },
+        {
+          "name": "lineOfSight",
+          "kind": "function",
+          "section": "Spatial queries **[ADDED in DevKit 2.14.0]**"
+        },
+        {
+          "name": "lod",
+          "kind": "function",
+          "section": "LOD chains + impostors **[ADDED in DevKit 2.14.0]**"
+        },
+        {
+          "name": "mesh",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
+          "name": "node",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
+          "name": "overlap",
+          "kind": "function",
+          "section": "Spatial queries **[ADDED in DevKit 2.14.0]**"
+        },
+        {
+          "name": "place",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "placeAll",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "pointLight",
+          "kind": "function",
+          "section": "Reserved, not implemented **[OPEN]**",
+          "reserved": true
+        },
+        {
+          "name": "project",
+          "kind": "function",
+          "section": "Spatial queries **[ADDED in DevKit 2.14.0]**"
+        },
+        {
+          "name": "ramp",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "ramps",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "raycast",
+          "kind": "function",
+          "section": "Spatial queries **[ADDED in DevKit 2.14.0]**"
+        },
+        {
+          "name": "remove",
+          "kind": "function",
+          "section": "Node semantics — `recolor` **[ADDED v1.1]**"
+        },
+        {
+          "name": "sky",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "stats",
+          "kind": "function",
+          "section": "Resource lifecycle **[ADDED — `scene.free`; DevKit version minted at release]**"
+        },
+        {
+          "name": "terrain",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
+          "name": "updateTerrain",
+          "kind": "function",
+          "section": "Editing a terrain in place — `scene.updateTerrain`"
+        },
+        {
+          "name": "visible",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "visibleAll",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        }
+      ]
+    },
+    {
+      "name": "screen",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`screen`",
+      "members": [
+        {
+          "name": "clear",
+          "kind": "function",
+          "section": "`screen.clear(ch?, color?)`"
+        },
+        {
+          "name": "height",
+          "kind": "number"
+        },
+        {
+          "name": "set",
+          "kind": "function",
+          "section": "`screen.set(x, y, ch, color?, bg?)`"
+        },
+        {
+          "name": "viewport",
+          "kind": "function",
+          "section": "Live API",
+          "spec": "device-display-v1.md",
+          "since": "1.1",
+          "installed": "display:device"
+        },
+        {
+          "name": "width",
+          "kind": "number"
+        },
+        {
+          "name": "write",
+          "kind": "function",
+          "section": "`screen.write(x, y, text, color?, bg?)`"
+        },
+        {
+          "name": "writeLines",
+          "kind": "function",
+          "section": "`screen.writeLines(x, y, text, color?, bg?)`"
+        }
+      ]
+    },
+    {
+      "name": "sound",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`sound`",
+      "members": [
+        {
+          "name": "play",
+          "kind": "function",
+          "section": "`sound.play(name, mix?)`"
+        }
+      ]
+    },
+    {
+      "name": "storage",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`storage`",
+      "members": [
+        {
+          "name": "get",
+          "kind": "function",
+          "section": "`storage.get(key)`"
+        },
+        {
+          "name": "remove",
+          "kind": "function",
+          "section": "`storage.remove(key)`"
+        },
+        {
+          "name": "set",
+          "kind": "function",
+          "section": "`storage.set(key, value)`"
+        }
+      ]
+    }
+  ],
+  "cartridgeMembers": [
+    {
+      "name": "onViewportChanged",
+      "kind": "function",
+      "profile": "core",
+      "since": "1.1",
+      "spec": "device-display-v1.md",
+      "section": "Resize lifecycle",
+      "optional": true
+    },
+    {
+      "name": "droid",
+      "kind": "object",
+      "profile": "core",
+      "since": "1.1",
+      "version": 2,
+      "global": [
+        "assist",
+        "ask"
+      ],
+      "spec": "droid-api-v2.md",
+      "section": "`cartridge.droid`",
+      "members": [
+        {
+          "name": "assets",
+          "kind": "array"
+        },
+        {
+          "name": "regions",
+          "kind": "array"
+        },
+        {
+          "name": "puzzles",
+          "kind": "array"
+        },
+        {
+          "name": "tools",
+          "kind": "array"
+        },
+        {
+          "name": "read",
+          "kind": "function"
+        },
+        {
+          "name": "core",
+          "kind": "object",
+          "members": [
+            {
+              "name": "ping",
+              "kind": "adapter"
+            },
+            {
+              "name": "highlight",
+              "kind": "adapter"
+            },
+            {
+              "name": "scout",
+              "kind": "adapter"
+            },
+            {
+              "name": "switch",
+              "kind": "adapter"
+            },
+            {
+              "name": "carry",
+              "kind": "adapter"
+            },
+            {
+              "name": "distract",
+              "kind": "adapter"
+            },
+            {
+              "name": "keepScore",
+              "kind": "adapter"
+            }
+          ]
+        }
+      ],
+      "budgets": {
+        "regions": 64,
+        "tools": 128,
+        "entities": 256,
+        "snapshotBytes": 65536,
+        "offers": 32,
+        "assets": 256,
+        "puzzles": 64,
+        "gates": 64,
+        "parameters": 16,
+        "preconditions": 16,
+        "tags": 16,
+        "facts": 64
+      }
+    }
+  ],
+  "absent": {
+    "spec": "runtime-api-v1.md",
+    "section": "Execution context and global surface",
+    "names": [
+      "atob",
+      "BroadcastChannel",
+      "btoa",
+      "caches",
+      "cancelAnimationFrame",
+      "clearInterval",
+      "clearTimeout",
+      "close",
+      "createImageBitmap",
+      "crypto",
+      "EventSource",
+      "fetch",
+      "importScripts",
+      "indexedDB",
+      "location",
+      "MessageChannel",
+      "navigator",
+      "OffscreenCanvas",
+      "performance",
+      "postMessage",
+      "queueMicrotask",
+      "reportError",
+      "requestAnimationFrame",
+      "setInterval",
+      "setTimeout",
+      "structuredClone",
+      "WebSocket",
+      "Worker",
+      "XMLHttpRequest"
+    ]
+  }
+}

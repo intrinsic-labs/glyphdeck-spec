@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "spec": "1.1",
+  "id": "device-2d",
+  "title": "CELL WORLD",
+  "description": "Explore the coast. More cells reveal more of the same world.",
+  "runtime": "realtime",
+  "display": "device",
+  "screen": { "cellWidth": 8,
+    "width": 72,
+    "height": 24
+  },
+  "scripts": [
+    "world.js"
+  ]
+}

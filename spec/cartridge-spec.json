@@ -1,0 +1,46 @@
+{
+  "name": "GlyphDeck Cartridge Spec",
+  "version": "1.1",
+  "language": {
+    "ecmascript": 2022,
+    "sourceType": "script",
+    "strict": true
+  },
+  "core": {
+    "title": "Core",
+    "documents": [
+      "cartridge-spec-v1.md",
+      "runtime-api-v1.md",
+      "manifest-v1.md",
+      "state-export-v1.md",
+      "pause-options-v1.md",
+      "droid-api-v2.md",
+      "device-display-v1.md"
+    ]
+  },
+  "profiles": {
+    "scene3d": {
+      "title": "Scene3D",
+      "capability": "scene3d",
+      "documents": [
+        "scene-api-v1.md"
+      ]
+    },
+    "audio": {
+      "title": "Audio",
+      "capability": null,
+      "documents": [
+        "music-v2.md",
+        "instruments-v1.md"
+      ]
+    },
+    "multiplayer": {
+      "title": "Multiplayer",
+      "capability": "multiplayer",
+      "documents": [
+        "multiplayer-wire-v1.md"
+      ]
+    }
+  },
+  "api": "api.json"
+}

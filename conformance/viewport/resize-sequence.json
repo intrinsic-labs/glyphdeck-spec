@@ -1,0 +1,8 @@
+{
+  "frames": 6,
+  "steps": [
+    { "at": 1, "viewport": { "width": 704, "height": 384, "dpr": 3,  "safeInsets": { "left": 17 } } },
+    { "at": 2, "viewport": "10x10" },
+    { "at": 4, "viewport": { "width": 1024, "height": 640, "dpr": 2 } }
+  ]
+}
