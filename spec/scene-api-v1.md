@@ -36,9 +36,10 @@ Design premises (settled, not up for redesign):
 Right-handed, **+Y up, −Z forward** (glTF convention, eases ingestion).
 Angles in **radians**. Units arbitrary.
 
-Grid dimensions come from the manifest `screen` and are fixed at cartridge
-launch. **Query `screen.width`/`screen.height`; never hardcode 72×24** —
-controller mode may widen grids at launch in the future. Cells are 2:1
+Grid dimensions start from the manifest `screen`. **Query
+`screen.width`/`screen.height` where you draw; never hardcode or keep them** —
+a `scalable` game gets more columns or rows when the player's screen is wider or
+taller, and it can change mid-run. The vertical field of view holds. Cells are 2:1
 height:width, so a W×H grid has pixel aspect `W / (2·H)` (72×24 → 1.5, the
 console's 3:2 screen).
 

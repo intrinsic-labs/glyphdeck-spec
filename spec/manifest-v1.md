@@ -232,7 +232,7 @@ So the manifest declares a **class**, never a multiplier:
 | `display` | Meaning |
 |---|---|
 | `"fixed"` | The authored grid **is** the picture. Never scaled. |
-| `"scalable"` | `screen` is an *authoring resolution*; the console may render it finer. |
+| `"scalable"` | `screen` is an *authoring resolution*; the console renders it finer and fills a screen of any shape. What a 3D game gets unless it says otherwise. |
 | `"device"` | Core 1.1: `screen` is a reference grid; glass and the game’s `screen.cellWidth` select live dimensions within declared bounds. See [Device display](device-display-v1.md). |
 
 The following scaling policy applies to fixed/scalable cartridges.
@@ -246,13 +246,26 @@ multiplier in your manifest; there is no field for one, deliberately.
 **`screen` stays the authoring truth.** Compose, place and test at the grid you
 declare. The packaging limits below still validate the **authored** dimensions —
 they are a rule about what a `.glyph` may declare, not about what the engine may
-rasterize. A scaled grid has its own, higher ceiling (320×160, twice the
-packaging cap), applied per axis and uniformly so your composed aspect and
-letterbox survive intact.
+rasterize. The multiplied grid has its own, higher ceiling (320×160, twice the
+packaging cap), applied per axis and uniformly.
 
-**What a scaled cartridge sees.** The grid is resolved once, at insert, and is
-fixed for the run: `screen.width` / `screen.height` report the *scaled* numbers,
-the 3D rasterizer is sized to them, and `screen.set(...)` addresses them. A
+**A `scalable` game fills the screen [DevKit 2.36.0].** The multiplied grid is
+the least you ever get. A player can make the screen wider or taller, and the
+console then adds columns or rows at the same cell size instead of showing
+black bars: a 288×96 game on a wide screen might get 390×96. The `hud` layer
+grows the same way from 72×24. Growth stops at 640 columns, 320 rows or 138,240
+cells, and any glass left over stays black. `"display": "fixed"` opts out: the
+game keeps its own shape, with black around it. A game opened from a shared
+build or a `.glyph` file keeps its own shape too.
+
+**What a scaled cartridge sees.** `screen.width` / `screen.height` report the
+*scaled* numbers, the 3D rasterizer is sized to them, and `screen.set(...)`
+addresses them. They can change while the game runs, when the player resizes the
+screen, so read them (and `hud.width` / `hud.height`) where you draw and never
+keep them. If you hold something sized to the screen, rebuild it in
+`onViewportChanged(viewport)`, called before `update` after a resize. The
+camera's vertical field of view stays the same; a wider screen shows more to
+the sides. What a player can see must never decide what happens in the game. A
 cartridge that lays itself out off `screen.*` simply renders finer for free; one
 that hard-codes cell coordinates draws into the corner it always drew into, at
 half size. If that would ruin your game, declare `"fixed"` — that is what the
@@ -272,6 +285,9 @@ the typo at pack time rather than by squinting at the glass.
 **The ASCII-identity lock.** `"fixed"` on a `scene3d` cartridge is a supported,
 intended combination: a game whose chunky low-res look is the point keeps its
 cells, and the console honors it.
+
+**Seeing a wide or tall screen.** `glyph run --viewport 700x330` renders a
+`scalable` game on glass of that shape, and an input step may change it mid-run.
 
 **Seeing it without a console.** `glyph run --grid auto` inserts the cartridge
 at the grid its display class earns it, so a headless still, a `.glyphshot` or

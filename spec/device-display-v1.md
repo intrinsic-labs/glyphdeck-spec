@@ -3,7 +3,10 @@
 Core 1.1 includes this document and `droid-api-v2.md` in addition to Core 1.0.
 Device display is opt-in through `display: "device"`, never a profile. Clients
 claiming only 1.0 MUST refuse a 1.1 cartridge before evaluating scripts. Fixed
-and scalable cartridges retain their 1.0 dimensions, HUD and lifecycle.
+cartridges retain their 1.0 dimensions, HUD and lifecycle. A scalable cartridge
+keeps its own cell size and grows to the glass's shape by the rule in
+[Display class](manifest-v1.md#display-class-display), with this document's live
+getters, resize lifecycle and retained scene, and zero safe insets.
 
 ## Manifest and bounds
 

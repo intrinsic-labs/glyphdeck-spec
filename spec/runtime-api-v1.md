@@ -188,11 +188,11 @@ top-left cell.
 
 ### `screen.width` and `screen.height`
 
-For fixed/scalable cartridges these are frozen integer dimensions resolved
-by the host at insertion. Core 1.1 device cartridges use live getters; see
-[Device display](device-display-v1.md). A scalable glyph
-scene may receive dimensions finer than the authored grid; cartridges lay out
-against these values.
+For fixed cartridges these are integer dimensions resolved by the host at
+insertion. For scalable and Core 1.1 device cartridges they are live: a player
+can change the screen's shape while the game runs, so read them where you draw.
+A scalable scene is finer than the authored grid, and wider or taller on a
+screen that is; see [Display class](manifest-v1.md#display-class-display).
 
 ### `screen.clear(ch?, color?)`
 
@@ -229,11 +229,13 @@ each character clips as described for `screen.write`.
 ## `hud`
 
 `hud` is a frozen, transparent glyph overlay composited over `screen`.
-For fixed/scalable cartridges its grid is 72×24 and its buffer persists between
-frames. Core 1.1 device cartridges use an independently resolved readable grid and clear on resize,
+For fixed cartridges its grid is 72×24 and its buffer persists between frames.
+For scalable cartridges it starts at 72×24, grows with the player's screen, and
+is cleared when that changes [DevKit 2.36.0], so draw it every frame. Core 1.1
+device cartridges use an independently resolved readable grid and clear on resize,
 as specified in [Device display](device-display-v1.md).
 
-- For fixed/scalable cartridges `hud.width` is `72`; `hud.height` is `24`.
+- For fixed cartridges `hud.width` is `72` and `hud.height` is `24`; for scalable ones, at least that.
 - `hud.clear()` fills spaces, foreground 1, and background 255.
 - `hud.set(x, y, ch, color?, bg?)`
 - `hud.write(x, y, text, color?, bg?)`
@@ -658,5 +660,7 @@ For `display: "device"`, `screen.viewport()` returns a frozen snapshot,
 `screen` and `hud` dimensions are live getters, and
 `cartridge.onViewportChanged(viewport)` runs before update after a resize.
 [Device display](device-display-v1.md) specifies safe cells, revision,
-coalescing, retained scenes, suspension and reset ordering. Fixed/scalable
-cartridges retain the 1.0 behavior described above.
+coalescing, retained scenes, suspension and reset ordering. On a console that
+fills the screen, scalable cartridges get the same live dimensions, `viewport()`
+and callback [DevKit 2.36.0]; feature-detect `screen.viewport`. Fixed cartridges
+retain the 1.0 behavior described above.
