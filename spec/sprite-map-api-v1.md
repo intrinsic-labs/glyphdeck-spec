@@ -8,8 +8,8 @@ so a GlyphKit cartridge runs on-device with no console changes.
 
 ## Why a library and not a console API
 
-2D cartridges rasterize themselves every frame via `screen.*` — interpreted JS
-*can* do 2D (unlike 3D meshes, which need the native rasterizer). So GlyphKit is
+2D cartridges rasterize themselves every frame via `screen.*` — cartridge JS
+*can* do 2D (unlike 3D meshes, which need the console's renderer). So GlyphKit is
 a thin drawing helper over `screen`, not a retained-mode API the console owns.
 The value is that **representation is declarative, editable data**, not glyph
 literals buried in game logic.

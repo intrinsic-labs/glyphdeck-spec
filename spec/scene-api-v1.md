@@ -7,7 +7,7 @@
 Design premises (settled, not up for redesign):
 
 1. **Cartridges describe; the console renders.** No rasterization ever
-   happens in cartridge JS (interpreted, no JIT — hopeless). The API is
+   happens in cartridge JS (far too slow on a phone). The API is
    retained-mode: resources created at init, cheap mutations per frame.
 2. **One framebuffer contract.** 2D `screen.*` and 3D `scene.draw()` land in
    the same char-grid framebuffer (charCode + fg + bg palette index per
@@ -69,6 +69,7 @@ const m = scene.mesh({
   indices:  [a, b, c, ...],   // triangles, 3 indices per face
   faceColors: [p, ...],       // one palette index (0–15) per triangle
   emissive: { 14: 0.9 },      // optional: palette index → glow (§Emissive)
+  castLight: true,            // optional: false glows without lighting anything else
 });
 
 const t = scene.terrain({
@@ -309,7 +310,7 @@ scene.visible(n, bool);
 scene.remove(n);                    // frees the node slot (handle dead forever)
 scene.free(resourceHandle);         // reclaims a resource (§Resource lifecycle)
 scene.updateTerrain(t, { heights, region }); // new heights on an existing terrain
-scene.camera(px, py, pz, tx, ty, tz, fovYRadians);
+scene.camera(px, py, pz, tx, ty, tz, fovYRadians, upX, upY, upZ); // up is optional (below)
 scene.light(dx, dy, dz, ambient01); // convenience: one directional sun + ambient
 scene.lighting(rig);                // full monochrome rig (below); replaces all
 scene.sky(config);                  // skybox behind the geometry (§Sky); null clears
@@ -325,10 +326,18 @@ scene.visibleAll(batch);            // batched visible — stride 2
 - **Transform order** for `place`: scale → roll (Z) → pitch (X) → yaw (Y)
   → translate. Omitted trailing args default to `yaw=pitch=roll=0`,
   `scale=1`.
-- **Camera:** position `(px,py,pz)`, look-at target `(tx,ty,tz)`, world up
-  `(0,1,0)`, vertical field of view `fovYRadians`, near plane 0.1 (fixed
+- **Camera:** position `(px,py,pz)`, look-at target `(tx,ty,tz)`, up
+  `(upX,upY,upZ)` or world up `(0,1,0)` when omitted, vertical field of view `fovYRadians`, near plane 0.1 (fixed
   in v1). Default if never set: eye `(0,0,10)`, target origin, fovY 60°
   (π/3).
+- **Rolling the camera [ADDED in DevKit 2.33.0]:** the up direction is what lets
+  a view bank, roll and loop. It need not be unit length or square to the view.
+  One that is zero, not finite or only partly given means world up. With world up
+  alone, a view passing straight overhead turns half around; give the craft's own
+  up and it does not. Detect with `scene.camera.length > 7`; an older console
+  ignores the extra arguments and stays level. `GK3.orientation`
+  (`glyphkit-primitives-v1.md` §GK3.orientation) keeps the direction for you. Billboards stay upright on screen
+  under roll, and `GKView`'s held item does not tilt with it.
 - **Light (`scene.light`):** the back-compat convenience for the common case —
   one directional "sun" plus ambient. `(dx,dy,dz)` is the direction light
   **travels** (from source toward scene, normalized internally); `ambient01`
@@ -896,7 +905,7 @@ light and the surface to disagree about what the sign is made of.
 - Validation throws: `emissive` not an object (or an array), a key that is not a
   palette index within the cartridge's palette, a value that is not a finite
   number ≥ 0.
-- **At most 64 faces of one mesh may emit** (the same number a rig may declare),
+- **At most 64 faces of one light-casting mesh may emit** (the same number a rig may declare),
   checked at creation with the message naming the cap. Because the map is keyed
   by color, a careless key turns a whole painted region into emitters; failing at
   creation is where the author can still do something about it.
@@ -916,6 +925,12 @@ light and the surface to disagree about what the sign is made of.
    per-frame policy as an authored one (§Lighting) — unreachable point lights are
    culled exactly, and past `MAX_ACTIVE_LIGHTS` the weakest are dropped. Because
    they are appended, an author's own lights win every tie.
+
+**`castLight: false` keeps the first effect and drops the second.** The painted
+faces are as bright as ever and add no derived light, so they never compete for
+`MAX_ACTIVE_LIGHTS`, and the 64-face limit does not apply. It is for the many
+and the brief: tracers, sparks, muzzle flashes, windows on a far-off town. The
+default is `true`; anything but a boolean throws.
 
 For a face with world centroid `c`, geometric normal `n` (winding order, *not*
 camera-flipped) and world area `A`:
@@ -1009,6 +1024,7 @@ nodes as usual; the sky sits at infinite depth, so geometry always wins.
 ```js
 scene.sky({ mode: 'night', stars: true, moon: true, clouds: false });
 scene.sky({ mode: 'day', clouds: true, drift: t * 0.02 });
+scene.sky({ mode: 'day', clouds: true, twilight: 0.5 });   // sunset
 scene.sky({ mode: 'overcast' });
 scene.sky(null);
 ```
@@ -1019,6 +1035,8 @@ scene.sky(null);
   directional light** — lighting and sky agree on where the sun is; no directional
   light → no disc; optional `clouds`), or `'overcast'` (solid gray cloud
   deck; the toggles are ignored — overcast IS clouds).
+- `twilight` — finite number, default 0, clamped to 0…1, `'day'` only: how
+  far the sun has gone down. See §Twilight.
 - `stars` / `moon` / `clouds` — booleans, default `false`.
 - `drift` — finite number, default 0; slides the cloud field horizontally
   (pass a slowly growing value to animate drifting clouds). Wrapped to
@@ -1108,6 +1126,15 @@ uniform field — never as a dither of ASCII punctuation. Concretely:
   color, hence empty cells. That one cut reads the **raw** elevation, not the
   dithered one, so the boundary between a solid fill and empty cells stays
   clean instead of scattering loose blocks.
+- **Twilight.** `scene.sky({ mode: 'day', twilight })` moves a day sky from
+  plain day (0) through gold, orange and violet to nearly dark (1), in eight
+  steps, by swapping the palette entries its roles use; the sampling is
+  untouched, so 0 is exactly the plain day sky. Fog's default color follows the
+  horizon, and its default luminance falls as `0.90 − 0.75·twilight`; ambient
+  walks from day's row toward night's. The game moves the sun: lower the first
+  directional light as `twilight` rises, take its intensity to 0 as it reaches
+  the horizon, and change to `'night'` once `twilight` is 1. Run it backwards
+  for a sunrise.
 - `'overcast'` is four solid gray steps chosen by cloud-noise density; the
   deck's structure is tone, not texture. At and below dithered elevation 0.12
   the deck gives way to the same three-band structure: a solid band in the
@@ -1312,7 +1339,7 @@ they are derived quantities and derived quantities move.
 The engine already holds the world and (since the chunked culling work) a
 spatial index over it. Asking it is both faster than and safer than the
 alternative a cartridge has today, which is to re-import the geometry into
-interpreted JS and keep a second copy of the renderer's rules in agreement with
+cartridge JS and keep a second copy of the renderer's rules in agreement with
 the first by hand.
 
 ```js

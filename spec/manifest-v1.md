@@ -19,8 +19,8 @@ code. This document is the studio-side reference for every field.
   "sticker": { "art": ["  ##  "], "colors": ["..ZZ.."] },
   "main": "main.js",
   "scripts": ["assets.gen.js", "glyphkit.js", "world.js"],
-  "screen": { "width": 72, "height": 24 },
-  "display": "fixed",
+  "screen": { "width": 144, "height": 48 },
+  "display": "scalable",
   "capabilities": ["scene3d"],
   "colors": 32,
   "palette": ["#000000", "…30 more…", "#ffe9c2"],
@@ -39,13 +39,14 @@ code. This document is the studio-side reference for every field.
 | `spec` | no | The cartridge spec version the cartridge was written for, a `"MAJOR.MINOR"` string. Absent → `"1.0"`. A client refuses a cartridge whose major differs from its own or whose minor is higher. `glyph pack` always writes it. See [Spec version and profiles](#spec-version-and-profiles). |
 | `droid` | no | Core 1.1 policy: mode, reason, required gates and bounded declarations. See [Droid policy](#droid-policy-droid). |
 | `profiles` | no | The optional spec profiles the cartridge needs: any of `"scene3d"`, `"audio"`, `"multiplayer"`. Core is implied and never listed. Absent → the profiles `capabilities` imply. A client refuses a cartridge naming a profile it lacks. `glyph pack` always writes it. See [Spec version and profiles](#spec-version-and-profiles). |
-| `id` | yes | Stable, unique, kebab-case. It keys save data — **never change it after release.** ≤128 characters, non-empty. Kebab-case is a convention: the studio warns, the console does not enforce. |
+| `multiplayer` | no | `{ "network": "anywhere" }` (what you get by leaving it out) lets players join from the same network or over the internet with a code. `{ "network": "local" }` keeps play to consoles on the same network. Needs the `"multiplayer"` capability. DevKit 2.35. See [the wire spec](multiplayer-wire-v1.md#same-network-play). |
+| `id` | yes | The game's permanent identity: lowercase words joined by hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`), at most 64 characters, not starting with `share-` or `local-`. It owns a player's saves. **Never change it after release, and never reuse it for another game.** `title` can change at any time. `glyph check` and `glyph pack` refuse an id outside this rule. |
 | `title` | yes | Launcher row text. ≤256 characters, non-empty. |
 | `description` | yes | Shown in the cartridge's Info screen. |
 | `runtime` | yes | `"realtime"`. (`"turnBased"` decodes but is not listed in the launcher — don't ship one; the studio warns.) |
 | `main` | no | Entry script, default `"main.js"`. |
 | `scripts` | no | Ordered supporting scripts evaluated **before** `main` in the same JavaScript context. Do not repeat `main` here. Generated scripts (`assets.gen.js`, `fonts.gen.js`) and vendored runtimes go here, before your own code. |
-| `screen` | no | Character grid, default 72×24 — which fills the 3:2 bezel exactly; anything else letterboxes (fine, and it looks intentional). 3D cartridges usually want a finer grid, e.g. 144×48; keep the aspect near 3:2. |
+| `screen` | no | Character grid, default 72×24 — which fills the 3:2 bezel exactly; anything else letterboxes (fine, and it looks intentional). A new 3D cartridge starts at 144×48 with `"display": "scalable"` and `"colors": 32`; a coarser grid is an art choice. Keep the aspect near 3:2. |
 | `display` | no | Whether the console may render this cartridge at a finer grid than it was authored at: `"fixed"`, `"scalable"`, or Core 1.1 `"device"`. Absent → inferred from `capabilities`. See [Display class](#display-class-display). |
 | `capabilities` | no | Opt-in console features — see [Capabilities](#capabilities). |
 | `colors` | no | Palette width: `16` (classic, the default) or `32` (extended). Any other value is refused. See [Palette](#palette-colors-and-palette). |
@@ -295,7 +296,7 @@ because an undeclared capability fails at runtime instead.
 | Capability | Grants | Spec |
 |---|---|---|
 | `"scene3d"` | The 3D `scene.*` global. Absent → `scene` is `undefined`. | `scene-api-v1.md` §Availability |
-| `"multiplayer"` | The real local-network `multiplayer.*` session surface. Absent → the API exists but every call throws, so an undeclared cartridge can never trigger the local-network permission prompt. | DevKit 2.4.0+ |
+| `"multiplayer"` | The real `multiplayer.*` session surface. Reaches anyone with the code unless `multiplayer.network` says otherwise. Absent → the API exists but every call throws, so an undeclared cartridge can never trigger the local-network permission prompt. | DevKit 2.4.0+ |
 
 `glyph pack` **refuses** a manifest naming a capability outside this table.
 The studio used to warn and pack anyway, on the reasoning that a newer console

@@ -54,7 +54,7 @@ implements all of a profile or does not claim it. Spec 1.0 defines three:
 | profile id | name | adds | documents |
 |---|---|---|---|
 | `scene3d` | Scene3D | the glyph-rasterized 3D `scene` global for a cartridge declaring the `"scene3d"` capability | `scene-api-v1.md` |
-| `audio` | Audio | synthesis of chip music scores (`music.*`), named instruments and authored chip SFX | `music-v2.md`, `instruments-v1.md` |
+| `audio` | Audio | synthesis of chip music scores (`music.*`), named instruments, authored chip SFX and recorded sound | `music-v2.md`, `instruments-v1.md` |
 | `multiplayer` | Multiplayer | a working `multiplayer.*` session transport for a cartridge declaring the `"multiplayer"` capability | `multiplayer-wire-v1.md` and `runtime-api-v1.md` §`multiplayer` |
 
 A conformance claim names the version and the profiles, for example
@@ -143,7 +143,7 @@ an explicit `spec` and `profiles`:
 - a declared `spec` is kept; an omitted one becomes `"1.0"`, the permanent
   default for an omitted declaration, regardless of the DevKit's spec version;
 - declared `profiles` are kept; omitted ones become the inferred set, plus
-  `audio` when the cartridge bakes chip music, SFX or cues.
+  `audio` when the cartridge bakes chip music, SFX or cues, or ships recorded sound.
 
 `glyph pack` also refuses a `spec` that is not a `MAJOR.MINOR` string, one
 newer than its own DevKit implements, an unknown profile, and a duplicate

@@ -12,7 +12,7 @@ project by `glyph new` and refreshed by `glyph devkit update`:
 
 plus the gameplay half of `glyphkit3d.js` (`GK3.pool`, `GK3.moveSlide`,
 `GK3.colliders`, `GK3.camera`, `GK3.worldStick`, `GK3.forward`, `GK3.yawTo`,
-`GK3.screenRight`), and the nine scripts of
+`GK3.screenRight`, `GK3.orientation`), and the nine scripts of
 [the first-person and combat primitives](#first-person-and-combat-primitives-added-2320).
 
 One more script is *generated* rather than vendored: `fonts.gen.js`
@@ -153,8 +153,8 @@ and every call site stays correct. Do not spread the union through game code.
 
 A full-screen 3D pass covers every cell, so HUD text lands on a busy field of
 `%` and `#`. Every write wants a plate behind it; these build the run strings
-once and reuse them, because per-frame string building is what melts an
-interpreter with no JIT.
+once and reuse them, because per-frame string building is wasted time and
+garbage on a slow phone.
 
 ```js
 GKPlay.fill(x, y, w, h, ch, color, bg);        // ch defaults to a space
@@ -408,6 +408,32 @@ The eye is **ground-sampled under itself** when a `terrain` is supplied: the
 height is read at the eye's own (x, z), not the target's, and `clearance` keeps
 it above. A camera that samples the *player's* ground sinks into the hill
 behind them.
+
+## GK3.orientation — anything that can loop and roll **[ADDED 2.33.0]**
+
+Yaw and pitch run out straight up: past it the world turns over. A craft that
+flies needs its own up, and so does the camera that rides it.
+
+```js
+const ship = GK3.orientation();                       // level, facing +Z
+const cam = { x: 0, y: 0, z: 0, fov: Math.PI / 3 };
+GKAudio.listener(cam);
+
+ship.turn({ up: pitch * dt, right: yaw * dt, clockwise: roll * dt }); // radians, as the pilot sees them
+x += ship.forward.x * speed * dt;                     // and y, z
+scene.place(model, x, y, z, ship.yaw, ship.pitch, ship.roll);         // nose at +Z
+
+// Chase it: behind along its nose, above along its own up.
+cam.x = x - ship.forward.x * 9 + ship.up.x * 3;       // and y, z
+ship.look(cam);                                       // from the cockpit, cam at x, y, z
+```
+
+`forward`, `up` and `right` are live unit vectors. `yaw`, `pitch` and `roll` are
+the angles `scene.place` takes. `turn` applies turns about the craft's own axes;
+`face(x, y, z)` points the nose along a direction and rolls no more than that
+needs; `set(yaw, pitch, roll)` starts from angles. For a softer chase, keep a
+second orientation for the camera and turn it part of the way each frame. On a
+console from before 2.33.0 `look` keeps the horizon level.
 
 ## GK3 — the world-space stick
 
@@ -822,6 +848,27 @@ nothing at `maxDistance`. `playAt` returns false when the sound was too far away
 to play. It works for project effects and canned names alike. On a console
 without the mix (`runtime-api-v1.md` §`sound.play`) a project effect still fades
 with distance and a canned one plays flat.
+
+### Recorded sound **[ADDED 2.33.0]**
+
+A file in `assets/audio` is a name like any other: `GKAudio.sfx('door')` and
+`GKAudio.playAt('door', position)` play it, ahead of a project effect or canned
+sound of that name. For a sound you need to keep hold of:
+
+```js
+GKAudio.load('engine', 'line-01');                 // so the first play is on time
+const engine = GKAudio.start('engine', { loop: true, gain: 0.3 });
+engine.set({ gain: 0.3 + throttle * 0.7, rate: 0.8 + throttle * 0.6 });
+const siren = GKAudio.start('siren', { loop: true, at: police, maxDistance: 80 });
+siren.at(police);                                  // each frame, as anyone moves
+engine.stop(0.5);                                  // fade over half a second
+GKAudio.seconds('line-01');                        // its length, known at once
+```
+
+`start` takes `gain`, `pan`, `rate`, `loop`, and for a placed sound `at`,
+`referenceDistance` and `maxDistance`. It always returns a voice, and one that
+cannot be heard is silent, so a game never needs to ask. Time subtitles and
+scenes by `seconds` and your own `dt`, never by listening for the end.
 
 ## GK.bigText — display type
 

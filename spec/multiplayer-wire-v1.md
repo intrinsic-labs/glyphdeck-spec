@@ -74,6 +74,8 @@ Reliable loss simulates a retry and preserves order. Discovery is unaffected.
 
 ### Public matchmaker behavior
 
+A host whose eight places are taken answers a join with `decline` and `"reason": "full"`, which the matchmaker passes on in `joinDeclined`; the joiner reports `Lobby is full`. A match launch that fails or is cancelled lists the lobby again under a new code. A console that is paused or hidden does not acknowledge a new `matchPrepare`; the host's retries reach it if it returns before the launch times out.
+
 Every hosted lobby receives an unused six-symbol code over the alphabet `A B X Y` (`4^6` possible codes). A browser may discover only lobbies for the same cartridge and **network key**, but code lookup is global so friends on different networks can connect. The network key is a salted SHA-256 hash of `CF-Connecting-IP`; IPv6 addresses are reduced to their /64 before hashing. The salt and raw address are never stored in the Durable Object or logged by the application.
 
 A public host sees `status().code`. Browsers see `supportsCodes` and, during capture, `codeEntry` (possibly empty).
@@ -81,7 +83,18 @@ Use `browse("nearby")` to begin with list controls, or `browse("code")` to enter
 X opens capture from the list and after dismissal. That press is consumed. Discovery never interrupts a partial code.
 By default, while a public browse has no discovered sessions, the console captures ABXY presses into six code slots. A valid code puts the host first in `multiplayer.sessions()`; capture then ends so the cartridge's ordinary A-to-join flow continues unchanged. L1 clears a partial code. L1 on empty slots cancels code capture, after which the cartridge's B-to-back input works normally. A wrong code clears the slots. After ten wrong codes from one network key in a rolling minute, further wrong attempts are refused until the window resets.
 
-The matchmaker always supplies `stun:stun.cloudflare.com:3478`. When Cloudflare Realtime TURN credentials are configured, it also generates one-hour TURN credentials. Signaling for a joiner is discarded after that joiner's DataChannel opens. A direct connection that cannot be established without configured TURN fails visibly through the player droid.
+The matchmaker always supplies `stun:stun.cloudflare.com:3478`. When Cloudflare Realtime TURN credentials are configured, it also gives each join 10-minute TURN credentials, including between consoles that share a public address (a direct route is still preferred). A host of a same-network game sends `"localOnly": true` with its `host` message, and the matchmaker never issues TURN credentials for that lobby; a missing field means the lobby is open to anywhere. Signaling for a joiner is discarded after that joiner's DataChannel opens. From then on the game does not depend on the matchmaker: a console ignores `joinerLeft` for a peer whose DataChannel is open, and `hostLeft`, `joinDeclined` and `error` once its own is. A peer connection that reports `disconnected` has 6 seconds to recover before it counts as gone; `failed` counts at once. When the matchmaker closes an idle browsing socket, the console reconnects after a delay that grows from 1 to 30 seconds, and waits while the page is hidden. A direct connection that cannot be established without configured TURN fails visibly through the player droid.
+
+### Same-network play
+
+A game whose manifest says `"multiplayer": { "network": "local" }` plays only between consoles on
+the same network, usually one Wi-Fi. The cartridge API, lobby and codes are unchanged. The console
+still uses the matchmaker to introduce players, so everyone needs internet access to start, and then
+connects directly: it asks for no STUN or TURN server and neither sends nor accepts a candidate
+that is not a `host` candidate with a `.local` name or a private address. A code from another
+network finds the lobby and then fails with `status().error` of `Join the same Wi-Fi to play`, which the
+player droid also says. Networks that keep devices apart, such as many guest and hotel networks,
+cannot host this kind of game. A relay (test devices and Studio) lets such a game be hosted or joined only where it can tell the device shares its network: its own machine or a private LAN address, and on a test relay also clients that share one public address or IPv6 /64. Through a tailnet it cannot tell, and refuses, saying so. Players that predate DevKit 2.35 ignore the field.
 
 ### Web relay behavior
 
@@ -97,10 +110,11 @@ normalized IP, and other IPv6 addresses (IPv4-mapped forms unwrapped, case-folde
 is refused.
 
 This relay serves trusted/tailnet networks and is not deployed to the public internet. It is nonetheless hardened against hostile clients. On upgrade, an `Origin` header, when present, must
-match the request's `Host` (or `X-Forwarded-Host` from the loopback proxy, or a configured
-allow-list) or the upgrade is refused with 403. Limits, all per process unless stated:
+match the request's `Host` (or `X-Forwarded-Host` from the loopback proxy), with the same scheme
+where the relay can tell it (its own TLS, or the loopback proxy's `X-Forwarded-Proto`), or be on a configured
+allow-list or the upgrade is refused with 403. Limits, all per process unless stated:
 2048 sockets, 64 sockets per network key, 16 hosted sessions per network key, 7 clients per
-session (host plus 7 is the 8-device maximum), `sessionId` and `cartridge` at most 64
+session (host plus 7 is the 8-device maximum), `sessionId` and `cartridge` 1 to 64
 characters. Each connection has a token bucket of 900 msg/s (burst 1800) and 4 MiB/s (burst
 8 MiB) of frame bytes, checked before any JSON parsing; a peer over it receives
 `{ "relay": "error", "reason": "Rate limit exceeded" }` and is closed. A peer whose outbound
@@ -116,7 +130,7 @@ joined.
 
 1. **Handshake (5 s timeout; unauthenticated sockets never count toward the 8-player cap):**
    - Client → Host: `{ "type": "hello", "version": 3, "cartridge": "<id>", "content": "<16-hex-fingerprint>", "id": "<peerID>", "name": "<displayName>" }`
-   - Host validates `version === 3`, `cartridge` match, `content` fingerprint match, unique `id`, and authenticated peer count `< 8`.
+   - Host validates `version === 3`, `cartridge` match, `content` fingerprint match, unique `id` of at most 64 characters, and authenticated peer count `< 8`.
    - Host → Client: `{ "type": "welcome", "host": { id, name, isLocal: false }, "peers": [...] }` OR `{ "type": "reject", "reason": "..." }` followed by close.
    - Host broadcasts `{ "type": "peers", "peers": [...] }` to existing clients whenever the roster changes.
 2. **Gameplay payloads:**

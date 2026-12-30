@@ -45,6 +45,7 @@ The core prelude exposes these frozen values:
 - `storage`
 - `events`
 - `haptics`
+- `droidDisplay`
 - `console`
 - `multiplayer`
 - `multiplayerMatch`, the same object as `multiplayer.match`
@@ -128,6 +129,7 @@ Optional cartridge members are:
 | `hint()` | Called on a hint request. A result with string `observation` is returned to the host, with string `advice` or `''`; any other result means no observation. A thrown exception faults the cartridge. |
 | `context()` | Read about once per second between frames. Serialization and validation follow `state-export-v1.md`; absence, a thrown exception, or unusable output produces no reading and never faults the cartridge. |
 | `gameMenuLabel` | Read once after loading. A string contributes the cartridge menu label for that run; later changes are not observed. Any other value behaves as absent. |
+| `controlLabels` | Read once after loading. An object naming what each input does, for the GAME CONTROLS page (`pause-options-v1.md`). Unknown inputs and non-string names are ignored; a getter that throws behaves as absent. |
 | `pauseOptions` | A function, array, null, or absent declaration as specified by `pause-options-v1.md`. It is re-read when the pause menu opens; getter and serialization failures drop the cartridge rows and do not fault. |
 | `onPauseOption(id, value)` | Called with the host-provided string id and validated pause value. Absence is ignored; throwing faults. |
 | `onGameMenu()` | Called when the cartridge menu row is chosen. Absence is ignored; throwing faults. |
@@ -262,7 +264,7 @@ input.mousePadY()  // number, -1..1
 input.mouseAim()   // boolean
 input.pressed(button) // boolean
 input.held(button)    // boolean
-input.controls()      // 'touch' | 'gamepad'
+input.controls()      // 'touch' | 'gamepad' | 'keyboard'
 ```
 
 Positive x is right and positive y is up. `stick` is the runtime's movement
@@ -304,7 +306,9 @@ the methods. `GKInput.firstPerson` and `GKPlay.input.rightPad` do all of this.
 
 `input.controls()` is a function, not a label object. It reports the connected
 hardware as `gamepad` when a readable standard-mapping controller is connected,
-and `touch` otherwise, including keyboard and headless input. It is for labels
+`keyboard` when a browser player was last seen at a keyboard or mouse **[ADDED in
+DevKit 2.35.0]**, and `touch` otherwise, including headless input. Treat a value
+you don't know as `touch`. It is for labels
 only and may change during a run.
 
 ## `sound`
@@ -322,6 +326,43 @@ immediately. An unknown name does not fault or play; it logs
 outside the range are clamped, and one that is not finite takes its default. A
 host that implements it reports `sound.play.length` greater than 1; an older one
 ignores the argument and plays the sound flat. `GKAudio.playAt` is the helper.
+
+### Recorded sound: `sound.start`, `set`, `stop`, `load` **[ADDED in DevKit 2.33.0]**
+
+Plays the cartridge's own `.mp3` and `.wav` files (`asset-formats-v1.md`
+§Recorded sound). Feature-detect with `typeof sound.start === 'function'`;
+`GKAudio.start` and `GKAudio.sfx` do, and are how a game should call this.
+
+- `sound.start(file, { gain, pan, rate, loop }?)` returns a voice: a positive
+  integer, or 0 when nothing will sound. `file` is a path inside the cartridge,
+  `assets/audio/<name>.mp3` or `.wav`; anything else logs once and returns 0.
+- `sound.set(voice, { gain, pan, rate }, seconds?)` changes a voice. `gain` and
+  `pan` move over `seconds`, `rate` at once.
+- `sound.stop(voice, seconds?)` fades it out over `seconds`.
+- `sound.load(file)` fetches and decodes ahead of the first play.
+
+`gain` is 0…1 (default 1), `pan` −1…1 (0), `rate` 0.25…4 (1; it changes pitch as
+well as speed) and `seconds` 0…30 (0). Values outside are clamped; one that is
+not a finite number takes its default. A voice that has ended ignores `set` and
+`stop`. None of these fault.
+
+The host obeys these rules:
+
+- A frame may give 64 orders, and more are dropped, except stops. Several
+  changes to one voice in one frame count once.
+- 24 voices sound at once. One more ends the oldest that is not a loop, or is
+  itself dropped when all 24 loop.
+- A sound asked for before it has loaded plays from its beginning when it is
+  ready within a second. Later than that it joins where it would have been, or
+  is dropped if it would have finished.
+- Pausing the console holds every voice, and resuming continues it from there.
+  While paused, a one-shot is dropped and a loop waits. Before the player's first
+  press lets a browser make sound, both wait, and a one-shot then follows the
+  rule above for a sound that is late.
+- Recorded sound follows the player's effects volume and mute. Ejecting ends it.
+
+There is no "finished" event. Length comes from the baked index, so a game
+behaves the same for a player who cannot hear it.
 
 ## `music`
 
@@ -359,10 +400,9 @@ score id as a string, or `null`. It returns `null` during `reset`.
 
 Storage is synchronous, persistent, and isolated by cartridge id. Keys are
 converted with `String`. The storage namespace is encoded as
-`glyphdeck.js.<cartridge-id>.<key>` without escaping the id. Although package
-validation permits dots in an id, authors must use the documented kebab-case id
-form; a dotted id can make one cartridge's prefix overlap another's in hosts
-that enumerate storage by prefix.
+`glyphdeck.js.<cartridge-id>.<key>` without escaping the id. Ids follow the
+[manifest rule](manifest-v1.md#fields), which has no dots, so one cartridge's
+prefix cannot overlap another's.
 
 ### `storage.get(key)`
 
@@ -415,6 +455,42 @@ An exception during numeric conversion faults.
 observably clamp values or distinguish a requested zero duration from the
 default. Cartridges should pass finite intensity and duration values in the
 published 0–1 range and must not depend on out-of-range handling.
+
+## `droidDisplay` **[ADDED in DevKit 2.34.0]**
+
+The console's droid has a small display of two lines, always in view. A game
+MAY put its instruments there, so the screen itself stays clear. The droid
+goes on talking on the line the game leaves it, and its lights go on reacting
+to `events.emit`.
+
+Clients that predate this global don't have it. Test for it with
+`typeof droidDisplay !== 'undefined'` and draw the same gauges on `hud` when it
+is missing. `glyph run` has no droid, so gauges sent there are not in its frames.
+
+### `droidDisplay.show(gauges, line?)`
+
+`gauges` is an array of one or two `{label, value, text?, alarm?}`. `label` is
+cut to 10 characters and `text` to 6. `value` is clamped to 0–1, rounded to
+hundredths, and drawn as a bar. `alarm: true` draws that gauge in red. `text`
+is a reading after the bar, shown only when a gauge has a line to itself.
+A gauge without a label or a finite value is left out, and further gauges are
+ignored. With nothing left to show, the call is the same as `clear()`.
+
+`line` is the line the game takes:
+
+| `line` | The game | The droid |
+|---|---|---|
+| `"bottom"` (default) | both gauges, side by side on the bottom line | talks on the top line |
+| `"top"` | both gauges, side by side on the top line | talks on the bottom line |
+| `"both"` | one gauge to a line | takes both lines while it speaks, then gives them back |
+
+Tapping the droid's face, or a question it is asking the player, gives the
+droid both lines until it has finished. The console decides that; the game
+keeps calling `show`. Call it as often as every frame: only a change is sent.
+
+### `droidDisplay.clear()`
+
+Gives both lines back to the droid. Call it on menus and when a run ends.
 
 ## `console`
 

@@ -516,9 +516,45 @@ carried across them, rendered console-side.
 **Trust-boundary note (platform plan):** all of this stays declarative
 data validated console-side against hard caps — cartridges never gain an
 audio-synthesis or IO surface, and the authoring and device bridge API is
-unchanged except for the bounded `__sfxPlay` mirror. The only future item
-with App Review exposure is a file-backed music kind, which is deferred
-and undesigned on purpose.
+unchanged except for the bounded `__sfxPlay` mirror. Files are the one
+exception, and they are held to the same idea: a cartridge names a file it
+shipped, and the console alone reads, checks and decodes it (below).
+
+## Recorded sound — `assets/audio/<name>.mp3` or `.wav` **[ADDED in DevKit 2.33.0]**
+
+Voices, engines, weather, explosions: anything better recorded than synthesized.
+Drop a file in the folder; there is nothing to declare. Baked shape, present
+only when a project has one:
+
+```js
+GLYPH_ASSETS.clips.engine; // { file: 'assets/audio/engine.wav', seconds: 2.5 }
+```
+
+Only that index is baked. The file ships beside the scripts and is fetched when
+it is first wanted. Play it with `GKAudio` (`glyphkit-primitives-v1.md`
+§GKAudio) or `sound.start` (`runtime-api-v1.md` §`sound`).
+
+- **Names** are letters, numbers, `-` and `_`, up to 64, with no folders inside
+  `assets/audio`. Two files cannot share a name. One that matches a canned effect
+  replaces it, with a warning.
+- **MP3** (Layer III) or **WAV** (plain PCM or float; 8, 16, 24 or 32 bits), mono
+  or stereo, 8 to 96 kHz. `.md` and `.txt` files are ignored, so credits can sit
+  beside the sounds.
+- **Limits:** 8 MiB and 120 seconds a file. The console reads the length out of
+  the file before decoding and refuses one that is over, whoever packed it.
+- **Memory:** the console holds about 64 MiB of decoded sound, what is playing
+  and what is kept ready together, and reloads the rest when needed: a minute of
+  stereo is about 23 MiB decoded, and mono is half that. When the sounds that are
+  playing leave no room, a loop waits until one of them ends and a one-shot is
+  not heard. Two long stereo loops at once are the usual way to get there. A
+  single sound within the limits above always plays on its own.
+- **A shared link** carries at most 10 MiB for the whole game, so ship speech as
+  mono MP3 at 64 to 96 kbps and keep WAV for short sounds and loops.
+- **A loop that must not click should be a WAV.** MP3 adds a little silence at
+  each end.
+
+Only ship sound you may give away. Speech from a paid voice service needs that
+service's commercial licence.
 
 ## Level — `assets/levels/<name>.level.json` **[ADDED in DevKit 2.32.0]**
 
@@ -629,6 +665,7 @@ still bakes and still renders correctly.**
 
 | revision | change |
 |---|---|
+| DevKit 2.33.0 | **Recorded sound and a camera that rolls.** `.mp3` and `.wav` files in `assets/audio` (§Recorded sound), played by `sound.start/set/stop/load` and `GKAudio.start/load/seconds`; `GKAudio.sfx` and `playAt` find them by name. `scene.camera` takes an optional up direction, and `GK3.orientation` keeps a craft and its camera in agreement through loops and rolls. All additive and feature-detected: an older console is silent where a recording would play, and ignores the up direction. Core stays at 1.0. |
 | DevKit 2.32.1 | GKNet prediction freezes after 0.5 seconds without authority; `maxStallSec` tunes the limit and `packet(input)` allocates sequences without movement. Older vendored helpers predict without a stall cap and lack `packet`; refresh `glyphkitNet.js` together with game code using it. No new host API; Core stays at 1.0. |
 | DevKit 2.32.0 | **Multiplayer v2 & First-person primitives**: `glyphkitNet.js`, realtime streams and diagnostics, plus nine FPS GlyphKit scripts (`glyphkit-primitives-v1.md` §First-person and combat primitives), the `fps` template and the level asset (§Level). Additive host surfaces: `input.mouseX/mouseY/mousePadX/mousePadY/mouseAim`, `sound.play` `mix` (`gain`/`pan`), and manifest `controls`. `GK3.moveSlide` no longer tunnels on long moves or creeps past `slopeLimit`. Core stays at 1.0. |
 | DevKit 2.31.0 | Droid v2 and glyphkitDroid.js. Earlier droid clients reject version 2 before play. Core 1.0 is unchanged. |

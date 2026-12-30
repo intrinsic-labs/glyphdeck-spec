@@ -57,8 +57,8 @@ path checks that you did, and says so once if you didn't.
 
 **3. Static art is built once, at declaration time.** Fixed strings, plate
 runs, big-text blocks and repeated-character runs are rendered when you declare
-them, and memoised when they can't be. Per-frame string building is what melts
-an interpreter with no JIT, and a HUD is where it bites hardest because the HUD
+them, and memoised when they can't be. Per-frame string building is wasted
+time and garbage on a slow phone, and a HUD is where it bites hardest because the HUD
 is redrawn every single frame no matter what else the game is doing.
 
 ## Declaring

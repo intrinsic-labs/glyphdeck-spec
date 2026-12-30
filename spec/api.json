@@ -195,6 +195,27 @@
       ]
     },
     {
+      "name": "droidDisplay",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`droidDisplay` **[ADDED in DevKit 2.34.0]**",
+      "members": [
+        {
+          "name": "clear",
+          "kind": "function",
+          "section": "`droidDisplay.clear()`"
+        },
+        {
+          "name": "show",
+          "kind": "function",
+          "section": "`droidDisplay.show(gauges, line?)`"
+        }
+      ]
+    },
+    {
       "name": "events",
       "kind": "object",
       "profile": "core",
@@ -708,9 +729,29 @@
       "section": "`sound`",
       "members": [
         {
+          "name": "load",
+          "kind": "function",
+          "section": "Recorded sound: `sound.start`, `set`, `stop`, `load` **[ADDED in DevKit 2.33.0]**"
+        },
+        {
           "name": "play",
           "kind": "function",
           "section": "`sound.play(name, mix?)`"
+        },
+        {
+          "name": "set",
+          "kind": "function",
+          "section": "Recorded sound: `sound.start`, `set`, `stop`, `load` **[ADDED in DevKit 2.33.0]**"
+        },
+        {
+          "name": "start",
+          "kind": "function",
+          "section": "Recorded sound: `sound.start`, `set`, `stop`, `load` **[ADDED in DevKit 2.33.0]**"
+        },
+        {
+          "name": "stop",
+          "kind": "function",
+          "section": "Recorded sound: `sound.start`, `set`, `stop`, `load` **[ADDED in DevKit 2.33.0]**"
         }
       ]
     },

@@ -76,6 +76,47 @@ what keeps the common declaration to one line.
 | `note` | — | the dim aside to its right. |
 | `choices` | choice | the labeled values, in order. |
 | `value` | — | a choice's current index, or a toggle's current flag. |
+| `group` | — | `'controls'` puts the row on the GAME CONTROLS page. Anything else is ignored. |
+
+## GAME CONTROLS
+
+Every running game has this row, whether or not it declares anything. Players
+look for control settings in one place, so put yours there: mark every option
+that changes how the game is steered (invert Y, sensitivity, a second handling
+mode) with `group: 'controls'`. They are ordinary options in every other way,
+and they count toward the same limit.
+
+The page ends with BUTTONS, which lists what each control does. Name them with
+`controlLabels`, a plain object on the cartridge, one entry per input you use:
+
+```js
+const cartridge = {
+  controlLabels: { stick: 'Fly', b: 'Fire', leftPad: 'Roll', rightPad: 'Roll' },
+
+  pauseOptions() {
+    return [{ id: 'invertY', label: 'Invert Y', note: 'on: pull back to climb',
+      value: this.invertY, group: 'controls' }];
+  },
+};
+```
+
+The inputs are `stick`, `a`, `b`, `x`, `y`, `l1`, `l2`, `r1`, `r2`, `leftPad`
+and `rightPad`. Names are cut at 22 characters. The console adds the key, pad
+button or trackpad for whatever the player is holding, so write what the input
+does, never which key it is. It is read once, after your scripts load, so a
+name must stay true when a setting changes. The droid uses the same names when
+it tells a keyboard player the controls.
+
+- A game that plays differently with a keyboard and mouse adds a second set,
+  shown there instead: `keyboard: { rightPad: 'Aim', r1: 'Fire', stick: 'Move' }`.
+  `rightPad` is the mouse, `r1` its left button and `l1` its right.
+- A game with no control settings opens BUTTONS directly.
+- A game with no `controlLabels` lists the console's own button names, which
+  tell the player nothing. `glyph check` warns about it.
+- Remember the player's choice with `storage.set` in `onPauseOption`, and apply
+  it to play only: a menu cursor should move the same way in every mode.
+- **INVERT Y on means pull back to look or climb up**, as in other games. A
+  flying game normally starts with it on, a first-person game with it off.
 
 ## Driving
 
@@ -96,23 +137,25 @@ is called with `null`.
 
 ## Where the rows land
 
-Under the console's sound rows, above the recorder and quit:
+Between your menu row and the rows every game has:
 
 ```
   RESUME            [ A: PLAY ]  back to the game
   MISSION SELECT    [ A: OPEN ]  the cartridge's own menu      ← gameMenuLabel
-  EFFECTS           [ ON ]       console and game sound
-  MUSIC             [ ON ]       the cartridge's score
 > GLYPH RAMP        [SOFT]       luminance ramp                ← yours
-  DEBUG GRID        [ OFF]       draw the chunk grid           ← yours
   RECENTER          [  A: GO  ]  put the player back           ← yours
-  RECORDER          [ OFF]       writes a .glyphreel
-  SAVE AND QUIT     [ A: QUIT ]  save and back to the shelf
+  GAME CONTROLS     [ A: OPEN ]  how this game handles         ← every game
+  QUIT TO MENU      [ A: QUIT ]  back to the game's menu       ← every game
+  CONSOLE SETTINGS  [ A: OPEN ]  display, sound and feel
+  LINK              [ A: OPEN ]  connect another console
+  EJECT             [ A: EJECT ] save and back to the library
 ```
 
-The panel single-spaces its rows once a long menu would otherwise push the
-last one through the floor. A cartridge that declares nothing produces exactly
-the menu the console has always drawn.
+Seven rows show at once and a longer menu scrolls.
+
+QUIT TO MENU is in every game's pause menu and needs no declaration. It calls
+`onQuitToTitle()`, or `reset()` when a cartridge has none, so make sure one of
+them ends at your title or main menu with the run saved or let go.
 
 ## Limits
 
