@@ -14,6 +14,7 @@ my-game/
   main.js
   assets/
     meshes/<name>.mesh.json
+    models/<name>.model.json
     terrain/<name>.terrain.json
     actors/<name>.actor.json
     music/<name>.music.json
@@ -127,6 +128,61 @@ entirely: closed, host-validated scene data with opaque handles, a
 trust/compliance architecture gated on App Review 4.7.2. A chain is not that
 payload.
 
+## Model — `assets/models/<name>.model.json` **[ADDED in DevKit 2.37.0]**
+
+A 3D thing drawn by hand, as named parts made of simple solids. `GKModel.create`
+(`glyphkit-primitives-v1.md` §GKModel) stands one up; `GK3.mesh`, a terrain's
+`scatter` and an actor's `mesh` use it as one still mesh. Baked shape:
+`GLYPH_ASSETS.models.<name>`, present only when a project has one.
+
+```json
+{
+  "format": 1,
+  "title": "Small plane",
+  "parts": {
+    "body": { "solids": [
+      { "tube": [0.6, 3.6], "sides": 6, "taper": 0.7, "color": 4, "front": 5 },
+      { "plate": [[0.5, 1], [3.7, 0.4], [3.7, -0.2], [0.5, -0.4]], "thick": 0.14, "color": 6, "top": 14, "mirror": true }
+    ] },
+    "prop": { "parent": "body", "at": [0, 0, 1.95], "solids": [{ "box": [2.2, 0.16, 0.06], "color": 16 }] }
+  },
+  "sockets": { "gun": { "part": "body", "at": [0, -0.3, 1.8] } },
+  "looks": { "red": {}, "blue": { "4": 25, "6": 9 } },
+  "clips": { "spin": { "seconds": 0.2, "loop": true, "ease": false, "parts": { "prop": { "turn": [[0, 0, 0, 0], [1, 0, 0, 360]] } } } }
+}
+```
+
+- +z is the front, +y is up and +x is the model's own **left**. Positions are
+  scene units; **every angle is in degrees**, `[yaw, pitch, roll]`, turning as
+  `scene.place` does. The bake converts them to the radians the runtime uses.
+- A part takes `solids`, or `mesh` naming a mesh asset, or neither, which makes
+  it a bare joint. `parent` hangs it off another part, `at` and `turn` are its
+  rest pose there, and it turns about `pivot`.
+- Each solid is exactly one of these, centred on its `at`:
+
+  | solid | fields of its own |
+  |---|---|
+  | `"box": [w, h, d]` | `top`, `front` |
+  | `"tube": [radius, length]` along z | `sides` (6), `taper` (1, scales the front end), `front` |
+  | `"lathe": [[radius, y], …]` spun about y, bottom up | `sides` (8), `colors` (one a band), `top` |
+  | `"plate": [[x, z], …]` a convex outline | `thick` (required), `top` |
+
+  All take `at`, `turn`, `color` (2), and `mirror: true` for a second copy across
+  x = 0. `top` and `front` recolour those faces. Every colour is a palette index.
+- `looks` are named palette remaps, `{ "from": to }`. An empty one names the
+  model's own colours.
+- `clips` offset parts from the rest pose. Keys are `[time 0…1, a, b, c]` in
+  time order: `move` in scene units, `turn` in degrees. Motion eases in and out
+  of every key; `"ease": false` keeps one speed, which is what a wheel, a
+  propeller or a radar needs so that it does not pause once a turn.
+- `glow` lights a colour from within, `{ "palette index": 0 to 1 }`, so a lamp or
+  a window stays bright in shade. It lights nothing around it; add a light for that.
+- `title` and `credit` are as for a mesh. A model and a mesh may not share a name.
+
+The bake **refuses** an unknown field, more than 64 parts or 512 solids, a
+reference to a part or mesh that is not there, and a plate that is not convex.
+`glyph budget` counts each drawn part as one mesh.
+
 ## Terrain — `assets/terrain/<name>.terrain.json`
 
 ```json
@@ -169,7 +225,7 @@ payload.
 - `heights` — row-major, `cols·rows` numbers; sample layout and banding
   semantics exactly as in `spec/scene-api-v1.md`.
 - `scatter` — instances placed on the terrain: `mesh` names a
-  `assets/meshes/<mesh>.mesh.json` in the same project; `y` is implied by
+  mesh or model asset in the same project; `y` is implied by
   the terrain height at `(x, z)`. `yaw` (radians) and `scale` (default 1) are
   authored directly.
 - `scatter[].tilt` (optional, 0–1, default 0) — how far the instance leans
@@ -183,11 +239,13 @@ payload.
   should read as having grown toward the light wants ~0.3.
 - `lighting` — the scene's lighting rig, authored in the studio's terrain
   editor. This is the **authoring** shape (`kind` ∈ `sun | directional |
-  point`; parallel lights aimed by `azimuth`/`elevation`, a directional's
+  point`; parallel lights aimed by `azimuth`/`elevation` in radians, where the light
+  comes **from**: azimuth 0 is +X and turns toward +Z, a directional's
   `anchor` is a cosmetic gizmo position). The bake lowers it into the console's
   `scene.lighting(...)` shape (parallel lights → `type:"dir"` travel vectors);
   a cartridge applies it with `GK3.terrain(name).light()`. **Omitted → the
-  console default** (one grazing sun, ambient 0.18) — existing terrains are
+  rig default** (one grazing sun, ambient 0.18; `scene`'s own default, for a game
+  that never sets a rig, is 0.25) — existing terrains are
   unaffected. Monochrome only: a light carries `intensity`, never a color.
 - `sky` — the scene's authored skybox (`spec/scene-api-v1.md` §Sky), edited
   in the studio's Sky panel. `mode` ∈ `night | day | overcast`; `stars` /
@@ -221,8 +279,7 @@ only.
 ```
 
 - `format` — schema version, `1`.
-- `mesh` — **required**; the `assets/meshes/<mesh>.mesh.json` filename stem in
-  the same project. Validated at bake time, like terrain `scatter`.
+- `mesh` — **required**; the name of a mesh or model asset in the same project. Validated at bake time, like terrain `scatter`.
 - `title` (optional) — display name for editors/UI.
 - `scale` (optional, default 1, > 0) — uniform scale applied when the actor is
   placed (`GK3.actor(name).place(...)` passes it to `scene.place`).
@@ -665,6 +722,7 @@ still bakes and still renders correctly.**
 
 | revision | change |
 |---|---|
+| DevKit 2.37.0 | **Models as assets.** `assets/models/*.model.json` (§Model), stood up by `GKModel.create('<name>')`; `GK3.mesh`, `scatter` and actors accept one by name. `GKModel` gains `lathe` and `plate` solids, `turn` and `mirror`, looks, `glow`, clips that keep one speed (`ease: false`), `flatten` and `merge`. All of it is vendored GlyphKit: refresh `glyphkit3d.js` and `glyphkitModel.js` together. No new host API; Core is unchanged. |
 | DevKit 2.33.0 | **Recorded sound and a camera that rolls.** `.mp3` and `.wav` files in `assets/audio` (§Recorded sound), played by `sound.start/set/stop/load` and `GKAudio.start/load/seconds`; `GKAudio.sfx` and `playAt` find them by name. `scene.camera` takes an optional up direction, and `GK3.orientation` keeps a craft and its camera in agreement through loops and rolls. All additive and feature-detected: an older console is silent where a recording would play, and ignores the up direction. Core stays at 1.0. |
 | DevKit 2.32.1 | GKNet prediction freezes after 0.5 seconds without authority; `maxStallSec` tunes the limit and `packet(input)` allocates sequences without movement. Older vendored helpers predict without a stall cap and lack `packet`; refresh `glyphkitNet.js` together with game code using it. No new host API; Core stays at 1.0. |
 | DevKit 2.32.0 | **Multiplayer v2 & First-person primitives**: `glyphkitNet.js`, realtime streams and diagnostics, plus nine FPS GlyphKit scripts (`glyphkit-primitives-v1.md` §First-person and combat primitives), the `fps` template and the level asset (§Level). Additive host surfaces: `input.mouseX/mouseY/mousePadX/mousePadY/mouseAim`, `sound.play` `mix` (`gain`/`pan`), and manifest `controls`. `GK3.moveSlide` no longer tunnels on long moves or creeps past `slopeLimit`. Core stays at 1.0. |

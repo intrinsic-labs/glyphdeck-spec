@@ -33,7 +33,9 @@ Design premises (settled, not up for redesign):
 
 ## Coordinates & units
 
-Right-handed, **+Y up, −Z forward** (glTF convention, eases ingestion).
+Right-handed, **+Y up, −Z forward** (glTF convention, eases ingestion). The front
+of a **model** is +Z: at yaw 0 `scene.place` leaves it facing +Z, and `GK3.forward(0)`
+and `GKModel` agree.
 Angles in **radians**. Units arbitrary.
 
 Grid dimensions start from the manifest `screen`. **Query
@@ -68,7 +70,7 @@ mutate per frame — and when a streaming world needs the room back,
 const m = scene.mesh({
   vertices: [x, y, z, ...],   // flat array, 3 numbers per vertex
   indices:  [a, b, c, ...],   // triangles, 3 indices per face
-  faceColors: [p, ...],       // one palette index (0–15) per triangle
+  faceColors: [p, ...],       // one palette index per triangle (0–15, or 0–31 with "colors": 32)
   emissive: { 14: 0.9 },      // optional: palette index → glow (§Emissive)
   castLight: true,            // optional: false glows without lighting anything else
 });

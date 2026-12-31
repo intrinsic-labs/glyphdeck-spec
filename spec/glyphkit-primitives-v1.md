@@ -774,29 +774,31 @@ once and is stopped by `cover`.
 ## GKModel
 
 ```js
-const drone = GKModel.create({
-  parts: {
-    hull:  { solids: [{ box: [0.6, 0.2, 0.6], color: 18, top: 19 }] },
-    rotor: { parent: 'hull', at: [0, 0.15, 0], turn: [0, 0, 0], pivot: [0, 0, 0],
-             solids: [{ tube: [0.3, 0.02], sides: 6, taper: 1, color: 3 }] },
-  },
-  sockets: { gun: { part: 'hull', at: [0, 0, 0.35] } },
-  clips: { spin: { seconds: 0.4, loop: true,
-                   parts: { rotor: { turn: [[0, 0, 0, 0], [1, 6.283, 0, 0]] } } } },
-}, { recolor: { 18: 20 } });
+const drone = GKModel.create('drone', { look: 'elite', recolor: { 18: 20 } });
 drone.play('spin', 1); drone.hold('reload', weapon.progress); drone.stop('spin');
 drone.isPlaying('spin');
 drone.update(dt); drone.place(x, y, z, yaw, pitch, roll, scale);
 drone.socket('gun');               // { x, y, z, yaw, pitch } as last placed
 drone.visible(false); drone.visible(true, 'rotor'); drone.nodes;
-GKModel.geometry(solids);          // a scene.mesh payload from the same solids
+
+GKModel.flatten('drone');          // its rest pose as one scene.mesh payload: read-only
+GKModel.merge([{ model: 'pine', x, y, z, yaw, scale: [1, 1.4, 1], look: 'teal' }]);
+                                   // many still copies in one payload, for one node
+GKModel.geometry([{ box: [0.1, 0.1, 0.1], color: 14 }]);   // a loose shape: a spark, a tracer
 ```
 
-+Z is the front, +Y is up and +X is the model's own **left**. A part takes
-`solids` or a `mesh` handle; with neither it is a bare joint. Clip keys are
-`[time 0…1, a, b, c]`, eased between, and are **offsets** from the rest pose, so
-clips layer: idle under recoil under reload. Instances of one definition share
-geometry and cost only nodes. Create them before the first `scene.draw()`.
+`'drone'` is `assets/models/drone.model.json` (`asset-formats-v1.md` §Model),
+which is where its parts, solids, looks, sockets and clips are written. That
+file is what the studio shows the maker. `create` and the others also take the
+same definition as an object, with **angles in radians**; the studio cannot show
+one of those, and `glyph check` warns about it.
+
++Z is the front, +Y is up and +X is the model's own **left**. Clip values are
+**offsets** from the rest pose, so clips layer: idle under recoil under reload.
+`recolor` applies on top of the look. Instances of one model share geometry and
+cost only nodes. Create them before the first `scene.draw()`. For a thing that
+never moves its parts, `scene.node(GK3.mesh('drone'))` is one node instead of
+one a part.
 
 `scene.place` angles apply here: positive pitch tips the nose **down**.
 
