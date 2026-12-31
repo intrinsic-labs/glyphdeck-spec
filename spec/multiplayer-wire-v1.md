@@ -80,6 +80,7 @@ Every hosted lobby receives an unused six-symbol code over the alphabet `A B X Y
 
 A public host sees `status().code`. Browsers see `supportsCodes` and, during capture, `codeEntry` (possibly empty).
 Use `browse("nearby")` to begin with list controls, or `browse("code")` to enter a code even with nearby sessions.
+On a keyboard the letters A, B, X and Y are typed as they are read, and Backspace takes one back, or cancels when there is none; in the list, A, B and X press the buttons of those names. Cartridges need do nothing for this.
 X opens capture from the list and after dismissal. That press is consumed. Discovery never interrupts a partial code.
 By default, while a public browse has no discovered sessions, the console captures ABXY presses into six code slots. A valid code puts the host first in `multiplayer.sessions()`; capture then ends so the cartridge's ordinary A-to-join flow continues unchanged. L1 clears a partial code. L1 on empty slots cancels code capture, after which the cartridge's B-to-back input works normally. A wrong code clears the slots. After ten wrong codes from one network key in a rolling minute, further wrong attempts are refused until the window resets.
 
