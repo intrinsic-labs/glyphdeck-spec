@@ -1,6 +1,6 @@
 {
   "format": 1, "spec": "1.1", "id": "device-3d", "title": "Device lens",
   "description": "Retained glyph geometry under a fixed vertical lens.",
-  "runtime": "realtime", "display": "device", "screen": { "width": 72, "height": 24 },
+  "runtime": "realtime", "eachFrame": "keep", "display": "device", "screen": { "width": 72, "height": 24 },
   "capabilities": ["scene3d"], "profiles": ["scene3d"]
 }

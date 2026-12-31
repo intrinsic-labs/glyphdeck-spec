@@ -407,8 +407,11 @@ scene.visibleAll(batch);            // batched visible — stride 2
   applied when it throws, exactly as a loop would leave it.
 - `scene.draw()` writes glyph + fg (and optionally bg, see shading) for
   every cell any face covers, and **leaves uncovered cells untouched** —
-  the 2D buffer beneath shows through. Draw order in a frame: cartridges
-  should call `scene.draw()` first, then 2D HUD on top.
+  the 2D buffer beneath shows through. What that buffer holds depends on the
+  manifest's `eachFrame` (`manifest-v1.md` §Each frame): under `"clear"` only
+  what this frame drew; under `"keep"` earlier frames too, so moving geometry
+  with no sky leaves trails until the cartridge clears. Draw order in a frame:
+  any 2D backdrop, then `scene.draw()`, then 2D HUD on top.
 
 ## Resource lifecycle **[ADDED — `scene.free`; DevKit version minted at release]**
 

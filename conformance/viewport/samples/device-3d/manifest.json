@@ -5,6 +5,7 @@
   "title": "STONE VALLEY",
   "description": "Walk beneath standing stones in a moonlit valley. More cells resolve finer geometry.",
   "runtime": "realtime",
+  "eachFrame": "keep",
   "display": "device",
   "screen": { "cellWidth": 6,
     "width": 72,

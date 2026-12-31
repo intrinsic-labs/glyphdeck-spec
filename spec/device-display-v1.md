@@ -12,7 +12,7 @@ getters, resize lifecycle and retained scene, and zero safe insets.
 
 ```json
 {
-  "format": 1, "spec": "1.1", "display": "device",
+  "format": 1, "spec": "1.1", "display": "device", "eachFrame": "clear",
   "screen": { "width": 72, "height": 24, "cellWidth": 8,
     "minWidth": 48, "minHeight": 16,
     "maxWidth": 640, "maxHeight": 216, "maxCells": 138240 },

@@ -94,15 +94,21 @@ missing member supplies `<name>`.
 After a successful load, the host calls `cartridge.reset()` once. Music reads
 return `null` during that reset because no frame transport snapshot is installed
 yet. Each frame runs in this order: install the input and transport snapshots →
-call `cartridge.onMusicLooped(id)` when a loop edge is due → call
-`cartridge.update(dt)` → call `cartridge.render()`. All lifecycle calls use
+call `cartridge.onMusicLooped(id)` when a loop edge is due → wipe the screen
+buffers when `eachFrame` is `"clear"` → call `cartridge.update(dt)` → call `cartridge.render()`. All lifecycle calls use
 `cartridge` as `this`. A throw stops the sequence immediately, so a fault in
 `onMusicLooped` prevents both `update` and `render`, and a fault in `update`
 prevents `render`.
 
 Both screen buffers begin filled with spaces (UTF-16 code unit 32), foreground
-index 1, and background sentinel 255. They persist between frames and are not
-cleared automatically. The screen API is write-only.
+index 1, and background sentinel 255. The screen API is write-only.
+
+What happens to the buffers between frames is the manifest's `eachFrame` choice
+[DevKit 2.40.0] (`manifest-v1.md` §Each frame). Under `"clear"` the host does
+what `screen.clear()` and `hud.clear()` would, once per frame before the first
+`update`; a frame split into several updates is wiped once, and a paused or
+suspended frame is not wiped. Under `"keep"`, or when the field is absent or
+unreadable, both persist until the cartridge draws over or clears them.
 
 `dt` is elapsed wall time in seconds, capped at `0.05`. The host targets 60
 frames per second, skips early display ticks on high-refresh displays, and does
@@ -229,7 +235,8 @@ each character clips as described for `screen.write`.
 ## `hud`
 
 `hud` is a frozen, transparent glyph overlay composited over `screen`.
-For fixed cartridges its grid is 72×24 and its buffer persists between frames.
+For fixed cartridges its grid is 72×24. Its buffer follows `eachFrame`, like the
+screen's.
 For scalable cartridges it starts at 72×24, grows with the player's screen, and
 is cleared when that changes [DevKit 2.36.0], so draw it every frame. Core 1.1
 device cartridges use an independently resolved readable grid and clear on resize,

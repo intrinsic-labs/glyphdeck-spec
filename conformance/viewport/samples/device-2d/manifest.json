@@ -5,6 +5,7 @@
   "title": "CELL WORLD",
   "description": "Explore the coast. More cells reveal more of the same world.",
   "runtime": "realtime",
+  "eachFrame": "keep",
   "display": "device",
   "screen": { "cellWidth": 8,
     "width": 72,

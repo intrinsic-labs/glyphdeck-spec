@@ -1,5 +1,5 @@
 {
   "format": 1, "spec": "1.1", "id": "device-2d", "title": "Device cell world",
   "description": "A viewport-independent moving actor in a cell world.",
-  "runtime": "realtime", "display": "device", "screen": { "width": 72, "height": 24 }
+  "runtime": "realtime", "eachFrame": "keep", "display": "device", "screen": { "width": 72, "height": 24 }
 }

@@ -13,6 +13,7 @@ code. This document is the studio-side reference for every field.
   "title": "My Game",
   "description": "One or two sentences shown in the launcher.",
   "runtime": "realtime",
+  "eachFrame": "clear",
   "version": "1.2.0",
   "developer": "Intrinsic Labs",
   "genre": "FPS",
@@ -44,6 +45,7 @@ code. This document is the studio-side reference for every field.
 | `title` | yes | Launcher row text. ≤256 characters, non-empty. |
 | `description` | yes | Shown in the cartridge's Info screen. |
 | `runtime` | yes | `"realtime"`. (`"turnBased"` decodes but is not listed in the launcher — don't ship one; the studio warns.) |
+| `eachFrame` | to build | `"clear"` or `"keep"`: what the console does with the last picture before each frame. There is no default; `glyph check`, `run`, `pack` and `dev` refuse a manifest without it. A player treats an absent or unreadable value as `"keep"`. DevKit 2.40. See [Each frame](#each-frame-eachframe). |
 | `main` | no | Entry script, default `"main.js"`. |
 | `scripts` | no | Ordered supporting scripts evaluated **before** `main` in the same JavaScript context. Do not repeat `main` here. Generated scripts (`assets.gen.js`, `fonts.gen.js`) and vendored runtimes go here, before your own code. |
 | `screen` | no | Character grid, default 72×24 — which fills the 3:2 bezel exactly; anything else letterboxes (fine, and it looks intentional). A new 3D cartridge starts at 144×48 with `"display": "scalable"` and `"colors": 32`; a coarser grid is an art choice. Keep the aspect near 3:2. |
@@ -64,7 +66,9 @@ code. This document is the studio-side reference for every field.
 **Console-decoded vs tooling-only.** The console decodes `format`, `id`,
 `title`, `description`, `main`, `scripts`, `runtime`, `screen`, `display`,
 `haptics`, `capabilities`, `colors`, `palette`, `version`,
-`developer`, `genre`, `sticker`. `spec` and `profiles` are read by every
+`developer`, `genre`, `sticker`. `eachFrame` is read by the web player,
+Studio and `glyph run`; the console's decode is owed, and until then a console
+behaves as `"keep"`. `spec` and `profiles` are read by every
 client that claims cartridge spec 1.0. Today that is the web player, which
 refuses at load, and Studio, whose validator refuses before `glyph dev`,
 `glyph run` or `glyph pack` runs any code. The console's decode is owed. `fonts` and `credits` are packaging
@@ -77,6 +81,44 @@ its own config puts it in a script).
 **`audience` is specified but not console-decoded yet** — see
 [`audience`](#audience--who-the-game-is-for) for the current split between
 what the studio does with it and what the console has yet to build.
+
+## Each frame (`eachFrame`)
+
+**[DevKit 2.40.0]** The screen is a grid that holds what was last written to each
+cell, and a 3D pass with no sky writes only the cells its geometry covers. So
+every cartridge says what happens to the picture between frames:
+
+```json
+"eachFrame": "clear"
+```
+
+- **`"clear"`** — the console wipes `screen` and `hud` once before each frame's
+  `update`, exactly as `screen.clear()` and `hud.clear()` would. Anything drawn
+  lasts one frame. A 2D backdrop drawn before `scene.draw()` shows through the
+  cells the 3D pass leaves. **Choose this unless the game depends on the last
+  picture.**
+- **`"keep"`** — the last picture stays until the cartridge draws over it or
+  clears it. For trails, and for games that redraw only what changed.
+
+It applies to 2D and 3D alike. A sky is a separate choice made while the game
+runs (`scene-api-v1.md` §Sky) and works under either.
+
+Under `"clear"`:
+
+- The wipe happens once per frame, however many `update` calls the frame runs,
+  and only on a frame that runs the cartridge: a paused or suspended game keeps
+  its picture.
+- Anything drawn in `reset()` or in a callback between frames (`onMusicLooped`,
+  `onPauseOption`, `onViewportChanged`) is wiped before it is seen. Draw from
+  `update` or `render`.
+- A picture drawn only from a fixed-step loop flickers on frames that run no
+  step. Draw in `render`, which runs every frame.
+- A fill that means something, such as `screen.clear('.', 'navy')`, is still
+  drawing: call it every frame.
+
+**Building requires the choice.** `glyph check`, `run`, `pack` and the dev
+server refuse a missing or unknown value. **Playing never does:** a player runs
+a `.glyph` without the field, or with a value it cannot read, as `"keep"`.
 
 ## Format versioning
 

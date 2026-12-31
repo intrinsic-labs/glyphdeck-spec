@@ -1,6 +1,6 @@
 {
   "name": "GlyphDeck DevKit",
-  "version": "2.39.0",
+  "version": "2.40.0",
   "specs": [
     {
       "file": "cartridge-spec-v1.md",
