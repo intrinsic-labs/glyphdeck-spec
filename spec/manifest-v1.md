@@ -205,8 +205,9 @@ Enforced at load time by the console and at pack time by the studio, with the
 same error wording. Stay below them rather than relying on the fault behavior:
 
 - `manifest.json`: at most 64 KiB.
-- At most 32 declared JavaScript files, including `main`.
-- Each script at most 2 MiB; all scripts combined at most 8 MiB.
+- All scripts combined, baked assets included, at most 8 MiB. There is no limit on
+  how many files that is or how big one of them is: split a game into as many
+  small files as makes it easy to work on.
 - `id` ≤128 characters, `title` ≤256 characters, both non-empty.
 - Fixed/scalable screen: positive dimensions, at most 160 columns, at most 80 rows, and at
   most 9,600 total cells — the **authored** grid. A `scalable` cartridge is

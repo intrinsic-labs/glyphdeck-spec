@@ -676,9 +676,9 @@ list, a dialogue tree, a tuning table.
 { "run": 17, "coyote": 0.09, "ranks": { "grunt": { "hp": 30 }, "elite": { "hp": 45 } } }
 ```
 
-- Limits: **64 KiB per asset**, nesting ≤ 16 levels. It bakes into
-  `assets.gen.js`, which the console parses on every boot, so the cap is a
-  load-time budget rather than a storage one.
+- Limits: nesting ≤ 16 levels, and no size limit of its own. It bakes into
+  `assets.gen.js`, which the console parses on every boot and which counts
+  toward the 8 MiB all scripts share, so keep out what the game doesn't use.
 - Source files do **not** ship in the `.glyph` (the baked values do), the same
   as music and sfx.
 - **This is the bake path a studio tuning panel writes to.** A panel binds
