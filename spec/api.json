@@ -641,6 +641,11 @@
           "section": "Node semantics — `recolor` **[ADDED v1.1]**"
         },
         {
+          "name": "reset",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
           "name": "sky",
           "kind": "function",
           "section": "Per-frame mutations"

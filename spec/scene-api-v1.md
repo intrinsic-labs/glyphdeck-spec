@@ -53,8 +53,9 @@ opaque **integer handles**.
 **Streaming contract** — creation is legal at any time, under an amortized
 budget:
 
-- Before the first `scene.draw()` of the cartridge's life (the load window),
-  creation is unmetered up to the global budgets below — bulk-load freely.
+- Before the first `scene.draw()` of the cartridge's life — and again after
+  `scene.reset()` until the next `scene.draw()` (the load window) — creation is
+  unmetered up to the global budgets below; bulk-load freely.
 - After it, at most **1,000 new triangles** may be created between two
   consecutive `scene.draw()` calls, summed across `scene.mesh`,
   and `scene.terrain`. Billboards and nodes are not metered (they are cheap).
@@ -312,6 +313,7 @@ scene.place(n, x, y, z, yaw, pitch, roll, scale);
 scene.visible(n, bool);
 scene.remove(n);                    // frees the node slot (handle dead forever)
 scene.free(resourceHandle);         // reclaims a resource (§Resource lifecycle)
+scene.reset();                      // empties the whole scene and reopens bulk creation
 scene.updateTerrain(t, { heights, region }); // new heights on an existing terrain
 scene.camera(px, py, pz, tx, ty, tz, fovYRadians, upX, upY, upZ); // up is optional (below)
 scene.light(dx, dy, dz, ambient01); // convenience: one directional sun + ambient
@@ -490,6 +492,33 @@ resident count **plateaus** across a long walk instead of climbing
 monotonically. That plateau is the assertion a proving cartridge makes
 (`glyph run --assert 'draw.triangles.resident <= …'`). `limits()` gains
 nothing; the caps are unchanged.
+
+### Resetting the scene — `scene.reset` **[ADDED in DevKit 2.39.0]**
+
+```js
+scene.reset();
+```
+
+`scene.reset()` empties the scene in one call so a game can leave one level and
+build the next in the same session at the cost of the heaviest single level:
+
+- **Every live node and every resource** (mesh, terrain, billboard, LOD chain)
+  is released in both the CPU and GPU renderers, returning resident triangles,
+  nodes and meshes to 0.
+- **Lighting, fog, sky and camera** return to their starting defaults (the
+  single-sun lighting rig, fog off, no sky, default camera). The selected
+  luminance ramp (`scene.ramp`) is kept.
+- **Bulk creation re-opens** until the next `scene.draw()`, so a fresh level
+  may be built up to the full scene budgets without hitting the 1,000-triangle
+  per-draw streaming meter.
+- **Old handles stay dead.** Every released slot's generation advances before
+  slots are recycled, so any handle held from before the reset throws the same
+  `no such node` / `no such resource` error and never aliases a new allocation.
+- **`scene.stats().resets`** increments by 1, resident and per-draw counters
+  return to 0, and `frame` keeps counting draws across the session. Calling
+  `scene.reset()` on an already empty scene is harmless.
+
+A cartridge that never calls `scene.reset()` is unaffected, frame for frame.
 
 ## Shading (normative)
 
@@ -1414,6 +1443,7 @@ declaredLights, activeLights, targetVisibleTriangles, memoryBudget }` (§Budgets
 ```js
 {
   frame,                                        // draws since load
+  resets,                                       // scene.reset() calls since load
   nodes:     { live, drawn, culled },
   chunks:    { total, drawn, culled },
   triangles: { resident, submitted, culled },
@@ -1501,6 +1531,7 @@ revision still loads and still renders correctly.**
 | DevKit 2.17.0 | **`scene.free()` + generational handles** (§Resource lifecycle) added. A handle from before the revision is a generation-0 handle and still resolves to the same slot; a cartridge that never frees never notices. Display classes (`manifest-v1.md` `display`) landed in the same mint — a scene3d cartridge now renders on a scaled grid unless it declares `"display": "fixed"`; `screen.*` reports the effective grid, so a cartridge that reads it (as the spec has always required) lays out correctly at every scale. |
 | DevKit 2.18.0 | **`scene.updateTerrain()`** (§Editing a terrain in place) added — purely additive; the result is defined as the resource `scene.terrain` would have baked from the updated grid. The default glyph ramp changed from `classic` to `deep`, and the choice moved from the cartridge trial surface to a console-wide setting (§Ramp selection): every scene draws with denser darks unless the player chooses otherwise. `scene.ramp(null)` now restores the console's selection rather than a shipped constant. |
 | DevKit 2.21.0 | **Authored LOD chains** (`asset-formats-v1.md` §Mesh LOD chains). Nothing in *this* spec moved — `scene.lod` is unchanged, and so is selection. What changed is who calls it: a `.mesh.json` may now carry an `lod` block, `GK3.mesh(name)` returns a chain instead of a bare mesh handle when it finds one, and `GK3.terrain(name).scatter()` therefore plants chained nodes. A cartridge packed before the mint has no `lod` blocks and is byte-for-byte unaffected; one packed after draws the levels its assets authored. `GK3.geometry(name)` is the door to the raw level-0 handle, for a cartridge assembling a chain by hand. |
+| DevKit 2.39.0 | **`scene.reset()`** (§Resetting the scene) and `scene.stats().resets` added. Empties all nodes and resources across CPU and GPU renderers, returns lighting, fog, sky and camera to starting defaults, advances released slot generations, and re-opens unmetered bulk creation until the next `scene.draw()`. Purely additive: cartridges that never call `scene.reset()` are unaffected frame for frame; feature-detect `typeof scene.reset === 'function'` on consoles predating this mint. |
 
 **Never hardcode a cap.** `scene.limits()` is the reason this table has not
 broken a cartridge: derived quantities move, and a cartridge that reads them

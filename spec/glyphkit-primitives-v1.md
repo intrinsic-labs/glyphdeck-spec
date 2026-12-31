@@ -274,6 +274,11 @@ sound at the crossing, a wind-up that eases, a load that visibly drags.
 
 ---
 
+`GK3` caches scene handles for `GK3.mesh`, `GK3.geometry` and `GK3.actor` so
+repeated instances share one resource. Those caches stay current automatically
+across `scene.reset()` — after a reset, the next call rebuilds fresh resources
+without the cartridge having to clear anything.
+
 ## GK3 — headings
 
 ```js
@@ -638,6 +643,11 @@ the way out.
 a ten-centimetre wall, whatever the frame rate. Never move something by adding
 velocity and then testing where it landed.
 
+Use `world.move` to move a shape; writing a shape's coordinates directly is not
+seen by queries. Change the world between queries, not from inside one (an
+entity's `hidden` getter, say): it is safe, but which query first sees the change
+is not defined.
+
 ## GK3.character
 
 ```js
@@ -697,19 +707,23 @@ arena.updatePickups(dt, player, (p) => take(p), 0.9);         // return false to
 arena.pickups[0].available;
 const zone = arena.watch(player, onEnter, onLeave); zone.update();
 arena.triggersAt(x, y, z);
-arena.shapes; arena.nodes; arena.triangles; arena.bounds; arena.world; arena.def;
+arena.shapes; arena.nodes; arena.meshes; arena.triangles; arena.bounds; arena.world; arena.def;
 arena.reset();                             // every pickup back
+arena.unload();                            // remove this level's nodes, meshes and colliders
 GKLevel.validate(def, { body, paletteSize });   // { errors, warnings }
 ```
 
 One file, `assets/levels/<name>.level.json` (`asset-formats-v1.md` §Level),
 becomes both what you see and what stops you, so the two cannot disagree. Call
-`load` once, before the first `scene.draw()`. `mesh: false` builds collision
-only, for a server or a test. `GKLevel.TYPES`, `GKLevel.asset(name)`,
-`GKLevel.meshOf(def, piece)`, `GKLevel.trianglesOf(def, piece)` (its cost,
-without building it) and `GKLevel.rigOf(def)` are the pieces of it. `load`
-throws, before building anything, on a malformed definition or one with more
-triangles than a scene can hold.
+`load` before the first `scene.draw()`, or again after `scene.reset()`. Call
+`unload()` to remove the level's nodes, meshes and colliders without affecting
+anything else in the scene or a shared `GKWorld`; calling `unload()` more than
+once is harmless. `mesh: false` builds collision only, for a server or a test.
+`GKLevel.TYPES`, `GKLevel.asset(name)`, `GKLevel.meshOf(def, piece)`,
+`GKLevel.trianglesOf(def, piece)` (its cost, without building it) and
+`GKLevel.rigOf(def)` are the pieces of it. `load` throws, before building
+anything, on a malformed definition or one with more triangles than a scene can
+hold.
 
 `validate` is the same function `glyph dev` and `glyph pack` run on every bake.
 It refuses what cannot be played: a spawn point inside a crate or over a hole,
@@ -796,9 +810,10 @@ one of those, and `glyph check` warns about it.
 +Z is the front, +Y is up and +X is the model's own **left**. Clip values are
 **offsets** from the rest pose, so clips layer: idle under recoil under reload.
 `recolor` applies on top of the look. Instances of one model share geometry and
-cost only nodes. Create them before the first `scene.draw()`. For a thing that
-never moves its parts, `scene.node(GK3.mesh('drone'))` is one node instead of
-one a part.
+cost only nodes; cached part meshes stay current automatically after
+`scene.reset()`. Create them before the first `scene.draw()` (or after
+`scene.reset()`). For a thing that never moves its parts,
+`scene.node(GK3.mesh('drone'))` is one node instead of one a part.
 
 `scene.place` angles apply here: positive pitch tips the nose **down**.
 
