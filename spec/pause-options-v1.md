@@ -140,16 +140,17 @@ is called with `null`.
 Between your menu row and the rows every game has:
 
 ```
-  RESUME            [ A: PLAY ]  back to the game
-  MISSION SELECT    [ A: OPEN ]  the cartridge's own menu      ← gameMenuLabel
-> GLYPH RAMP        [SOFT]       luminance ramp                ← yours
-  RECENTER          [  A: GO  ]  put the player back           ← yours
-  GAME CONTROLS     [ A: OPEN ]  how this game handles         ← every game
-  QUIT TO MENU      [ A: QUIT ]  back to the game's menu       ← every game
-  CONSOLE SETTINGS  [ A: OPEN ]  display, sound and feel
-  LINK              [ A: OPEN ]  connect another console
-  EJECT             [ A: EJECT ] save and back to the library
+  RESUME            [ A: PLAY ]
+  MISSION SELECT    [ A: OPEN ]                        ← gameMenuLabel
+> GLYPH RAMP        [SOFT]       luminance ramp        ← yours
+  RECENTER          [  A: GO  ]  put the player back   ← yours
+  GAME CONTROLS     [ A: OPEN ]                        ← every game
+  QUIT TO MENU      [ A: QUIT ]                        ← every game
+  CONSOLE SETTINGS  [ A: OPEN ]
 ```
+
+The console's own rows have no aside. Write a `note` only when the label can't
+say it alone.
 
 Seven rows show at once and a longer menu scrolls.
 

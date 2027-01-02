@@ -4,7 +4,8 @@
     "core",
     "scene3d",
     "audio",
-    "multiplayer"
+    "multiplayer",
+    "compute"
   ],
   "globals": [
     {
@@ -179,6 +180,32 @@
       ]
     },
     {
+      "name": "compute",
+      "kind": "object",
+      "profile": "compute",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`compute`",
+      "members": [
+        {
+          "name": "budget",
+          "kind": "function",
+          "section": "`compute.budget()`"
+        },
+        {
+          "name": "capabilities",
+          "kind": "function",
+          "section": "`compute.capabilities()`"
+        },
+        {
+          "name": "spawn",
+          "kind": "function",
+          "section": "`compute.spawn(script)`"
+        }
+      ]
+    },
+    {
       "name": "console",
       "kind": "object",
       "profile": "core",
@@ -228,6 +255,32 @@
           "name": "emit",
           "kind": "function",
           "section": "`events.emit(name, payload?)`"
+        }
+      ]
+    },
+    {
+      "name": "files",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`files`",
+      "members": [
+        {
+          "name": "list",
+          "kind": "function",
+          "section": "`files.list(prefix?)`"
+        },
+        {
+          "name": "request",
+          "kind": "function",
+          "section": "`files.request(path, options?)`"
+        },
+        {
+          "name": "stat",
+          "kind": "function",
+          "section": "`files.stat(path)`"
         }
       ]
     },
@@ -515,6 +568,47 @@
       ]
     },
     {
+      "name": "saves",
+      "kind": "object",
+      "profile": "core",
+      "installed": "always",
+      "frozen": true,
+      "spec": "runtime-api-v1.md",
+      "section": "`saves`",
+      "members": [
+        {
+          "name": "checkpoint",
+          "kind": "function",
+          "section": "`saves.checkpoint()`"
+        },
+        {
+          "name": "list",
+          "kind": "function",
+          "section": "`saves.list(prefix?)`"
+        },
+        {
+          "name": "load",
+          "kind": "function",
+          "section": "`saves.load(key)`"
+        },
+        {
+          "name": "remove",
+          "kind": "function",
+          "section": "`saves.remove(key)`"
+        },
+        {
+          "name": "stat",
+          "kind": "function",
+          "section": "`saves.stat()`"
+        },
+        {
+          "name": "write",
+          "kind": "function",
+          "section": "`saves.write(key, bytes)`"
+        }
+      ]
+    },
+    {
       "name": "scene",
       "kind": "object",
       "profile": "scene3d",
@@ -651,6 +745,11 @@
           "section": "Per-frame mutations"
         },
         {
+          "name": "stageMesh",
+          "kind": "function",
+          "section": "Resources"
+        },
+        {
           "name": "stats",
           "kind": "function",
           "section": "Resource lifecycle **[ADDED — `scene.free`; DevKit version minted at release]**"
@@ -659,6 +758,16 @@
           "name": "terrain",
           "kind": "function",
           "section": "Resources"
+        },
+        {
+          "name": "updateMeshColors",
+          "kind": "function",
+          "section": "Per-frame mutations"
+        },
+        {
+          "name": "updateMeshVertices",
+          "kind": "function",
+          "section": "Per-frame mutations"
         },
         {
           "name": "updateTerrain",
@@ -686,6 +795,11 @@
       "spec": "runtime-api-v1.md",
       "section": "`screen`",
       "members": [
+        {
+          "name": "blit",
+          "kind": "function",
+          "section": "`screen.blit(x, y, width, height, charCodes, fg, bg?)`"
+        },
         {
           "name": "clear",
           "kind": "function",
@@ -734,6 +848,11 @@
       "section": "`sound`",
       "members": [
         {
+          "name": "createStream",
+          "kind": "function",
+          "section": "Generated sound: `sound.reserveClip`, `sound.createStream`"
+        },
+        {
           "name": "load",
           "kind": "function",
           "section": "Recorded sound: `sound.start`, `set`, `stop`, `load` **[ADDED in DevKit 2.33.0]**"
@@ -742,6 +861,11 @@
           "name": "play",
           "kind": "function",
           "section": "`sound.play(name, mix?)`"
+        },
+        {
+          "name": "reserveClip",
+          "kind": "function",
+          "section": "Generated sound: `sound.reserveClip`, `sound.createStream`"
         },
         {
           "name": "set",

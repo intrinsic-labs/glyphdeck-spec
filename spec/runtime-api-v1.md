@@ -232,6 +232,16 @@ separate run. `x` is converted by each run with `| 0`; the starting `y` is
 converted with `| 0` and each following line increments it by one. Each row and
 each character clips as described for `screen.write`.
 
+### `screen.blit(x, y, width, height, charCodes, fg, bg?)`
+
+Copies a `width × height` rectangle of glyphs into `screen` starting at `(x, y)`
+from flat typed arrays or array-likes (`charCodes`, `fg`, optional `bg`).
+Out-of-bounds cells clip silently. Entries with `charCodes[i] === 0` are skipped
+as transparent. Palette indices in `fg` and `bg` are clamped/validated against
+the active palette (`0..15` or `0..31`; invalid `fg` defaults to `1`, invalid or
+omitted `bg` uses `255` = console default). Works on both CPU and GPU scene
+surfaces.
+
 ## `hud`
 
 `hud` is a frozen, transparent glyph overlay composited over `screen`.
@@ -373,6 +383,37 @@ The host obeys these rules:
 There is no "finished" event. Length comes from the baked index, so a game
 behaves the same for a player who cannot hear it.
 
+### Generated sound: `sound.reserveClip`, `sound.createStream`
+
+Generates PCM sound at runtime without putting cartridge JavaScript on the audio
+thread:
+
+- `sound.reserveClip(pcm, { sampleRate?, channels? }?)` transfers a `Float32Array`
+  (or numeric array) of interleaved samples (`[-1, 1]`, non-finite values zeroed)
+  to the host, charged against the sound budget, and returns a pollable handle
+  `{ id, clipId, status, error, play(opts?), free() }`. When `status === 'ready'`,
+  `handle.play()` starts a voice on the standard clip mixer; `handle.free()`
+  removes the registration and cached copy immediately; playing/fading voices
+  retain their buffers until finished. Generated clips pin decoded space and
+  new registrations fail when pins plus active voices exhaust that budget.
+- `sound.createStream({ sampleRate?, channels?, bufferMs? }?)` opens a continuous
+  host-owned `AudioWorklet` ring buffer (falling back to double-buffered
+  `AudioBufferSourceNode` scheduling when worklets are unavailable) and returns
+  `{ id, sampleRate, channels, status, bufferedMs, underruns, error, write(pcm), attach(worker), setGain(gain), close() }`.
+  Calling `stream.attach(worker)` connects a direct `MessagePort` from a compute
+  worker to the audio ring buffer so streaming sound never stalls on the 60 fps
+  game loop. The requested sample rate is a hint: after `status === 'open'`,
+  `sampleRate` is the actual AudioContext rate, also provided to the attached
+  producer. Synthesize at that negotiated rate. Non-PCM messages and byte
+  buffers not aligned to complete Float32 samples are ignored without throwing
+  on the page or audio thread. Until open, `write()` and
+  `attach()` return false. `write()` returning true means the message was
+  submitted; overflow drops newest samples/chunks on both backends, bounded by
+  `bufferMs` capacity. Attached producers must honor refill credits. Pause
+  preserves requested per-stream gain; resume restores it. Closing sends an
+  explicit processor shutdown, closes its attached port, stops refill requests
+  and ends processing. Custom title transitions invalidate generated resources.
+
 ## `music`
 
 `music` is installed on every client. Synthesizing what it plays is the
@@ -433,6 +474,95 @@ read after a reload. Do not store values that do not produce a JSON string.
 
 Removes the key immediately and queues removal from persistent storage. Removing
 an absent key succeeds.
+
+## `saves`
+
+Host-owned, quota-controlled, transactional binary save area for generated
+worlds and larger binary state, separate from `storage` and isolated per
+cartridge (and per guest scope). Writes stage into a pending transaction and
+never overwrite the last good checkpoint until `saves.checkpoint()` commits
+atomically. Prefer saving a world seed plus player changes when that can
+recreate the world, and raw generated output when it cannot.
+
+### `saves.stat()`
+
+Returns a frozen `{ usedBytes, quotaBytes, checkpointId, keys, persistence }` snapshot of the
+last committed checkpoint. `persistence` is `opening` until first use, then
+`durable`, `unavailable`, or `error`. Storage opens lazily; `load()` always waits
+for initialization. An opening snapshot's empty keys do not mean no save exists.
+
+### `saves.list(prefix?)`
+
+Returns a sorted array of committed binary save keys, optionally filtered by
+`prefix`.
+
+### `saves.load(key)`
+
+Starts an asynchronous read of `key` (reading the staged write if present in the
+current transaction, otherwise the last good checkpoint) and returns a pollable
+handle `{ id, key, status, bytes, error, take(), cancel() }`.
+
+### `saves.write(key, bytes)`
+
+Stages an `ArrayBuffer` or typed array into the pending checkpoint transaction
+and returns a pollable handle `{ id, key, status, bytes, error, cancel() }`.
+Refuses cleanly with an error when the projected total exceeds `quotaBytes`.
+
+### `saves.remove(key)`
+
+Stages removal of `key` in the pending checkpoint transaction.
+
+### `saves.checkpoint()`
+
+Atomically commits all staged writes and removals as the next good checkpoint
+and returns a pollable handle `{ id, status, checkpointId, error }`.
+
+All operations for a store execute in request order. Provisional bounds are
+512 committed/projected keys, 1,024 staged mutations per transaction, 128 KiB
+per manifest slot, and three times the logical quota in physical blob bytes
+(two recoverable generations plus staging). Queued input bytes are also
+bounded by the logical quota. Empty keys consume key/file-count capacity even
+when their byte cost is zero. `__proto__`, `constructor` and `prototype` are
+ordinary own save keys and participate in the same quota and key count.
+Initialization, discard and normal close sweep unreferenced blobs under the
+writer lease while retaining every blob named by either readable manifest.
+A runtime fault revokes publication and closes the store.
+
+All operations for a store execute in request order. A `ready` checkpoint is
+durable: reopening after a crash reads that generation or a later one. Hosts
+alternate two validated, versioned manifests and use unique immutable blobs;
+cleanup retains blobs referenced by either readable slot. Only one store per
+scope may publish, under a lifetime ownership lease.
+
+The Player gives all guest scopes one provisional 128 MiB accounted-file budget
+on this device, including manifests, both retained generations and staged/orphan
+blobs. Writes reserve capacity under a shared cross-tab storage lock before I/O.
+The least recently played closed guests are evicted first, including their text
+saves. Player Settings can explicitly clear a closed scope, removing text and
+the entire binary directory; failed deletion is reported. These are local
+runtime saves, separate from account/cloud data. The current guest, loaders (including local data verification), other tabs'
+open games and outstanding binary writer leases are protected. If protected data
+leaves no capacity, writing fails explicitly. Without safe cross-tab locks,
+automatic eviction and durable binary writing are unavailable. The starting cap
+allows a full staged world while keeping an origin's disk use bounded and leaves
+space for first-party progress and offline data; it has not been phone-profiled.
+ Save directory names use
+one injective encoding for reads, writes, listing and deletion; guest scopes
+containing colons cannot alias underscore or escape-like names. Losing ownership refuses
+publication. Without durable storage or safe exclusive ownership, checkpoint
+ends in `error`, never `ready`.
+
+A load ends in `ready`, `missing` (only an absent key), `error` (unreadable
+storage, corrupt checkpoints, unavailable persistence), or `cancelled`. Never
+treat `error` as a new world. Writes and checkpoints end in `ready` or `error`;
+write cancellation excludes that mutation from subsequent checkpoints. Reset
+invalidates outstanding handles and discards that run's uncommitted transaction
+in request order. Quit hooks run before that boundary; accepted checkpoints are
+drained before eject or a saved acknowledgement. Storage I/O has a bounded
+three-second timeout; the entire drain/close also has one three-second deadline,
+including queued work; failure settles handles with an error. A timed-out writer
+keeps its exclusive lease until actual I/O settles, preventing a late publisher
+from racing a new owner.
 
 ## `events`
 
@@ -644,6 +774,108 @@ prelude's shared lexical scope exposes the object used to build
 `multiplayer.match`. Cartridge code should use `multiplayer.match`; runtimes
 must retain the alias for v1 conformance until a later spec explicitly removes
 it.
+
+## `files`
+
+Packaged binary data files placed under `assets/data/` (excluding `*.data.json`,
+which bakes into `assets.gen.js`). Binary data stays out of evaluated script
+code and can be read whole or by byte slice on demand. Local bundles must
+store these entries uncompressed (`glyph pack` already does); compressed data
+is refused at opening, so slice memory cannot exceed the resolved window
+because of hidden inflation. Before local guest code or save-scope selection,
+the loader verifies every data entry in bounded 64 KiB chunks against its ZIP
+CRC and computes actual-content SHA-256 chunk digests. Data-bearing large
+bundles use a v3 content identity; unverified directory checksums cannot name
+their save scope. Legacy and sound-only v2 identities remain unchanged. Duplicate names in
+`manifest.scripts` (including `main`) or `manifest.workers` are refused before
+code fetching/extraction; a file may serve each role once.
+
+Catalog binary reads use immutable release-keyed OPFS slices when available.
+Completed reads populate those slices; offline reads can compose overlapping
+cached ranges from the same release. A release is offline-ready only when its
+scripts, workers and every declared data file are fully covered. Uncached data
+fails explicitly offline. Ranged network responses undergo the same deployment
+release check as scripts. Hosts inspect status/headers before buffering, require
+the exact resolved window and known total size, and bound streamed bodies to the
+requested length. A server ignoring Range is refused (`range-required`) unless
+the request covers the entire file; a small read never materializes a large
+full-file response.
+
+### `files.stat(path)`
+
+Returns a frozen `{ bytes }` object when `path` is a packaged binary data file,
+or `null` when it is absent.
+
+### `files.list(prefix?)`
+
+Returns a sorted array of packaged binary data paths, optionally filtered by
+`prefix`.
+
+### `files.request(path, options?)`
+
+Starts an asynchronous read of `path` (optional `{ offset, length }` byte slice)
+and returns a pollable handle `{ id, path, status, bytes, error, take(), cancel() }`.
+`status` starts as `'pending'` and moves to `'ready'`, `'error'`, or
+`'cancelled'`. Calling `take()` once returns the `ArrayBuffer` and transfers
+ownership to the cartridge; subsequent calls return `null`.
+
+## `compute`
+
+Long-running WebGPU compute and CPU + WebAssembly (+ SIMD) work off the 60 fps
+game thread, without tripping the frame hang watchdog. `compute` is always a
+frozen global, gated by the **Compute** profile (`"capabilities": ["compute"]`).
+Calling `compute.spawn()` without declaring `"compute"` throws and faults.
+
+Direct WebGPU access (`gpu`) is provided **only inside `compute.spawn()`
+workers**, never in the cartridge's main frame worker. The main worker runs
+synchronous 60 fps `update(dt)` / `render()` ticks under a 3-second hang
+watchdog; keeping async WebGPU pipelines, submissions, and readbacks in
+background compute workers ensures rendering and input stay deterministic and
+responsive.
+
+### `compute.capabilities()`
+
+Returns a frozen capability descriptor
+`{ workers, wasm, wasmSimd, webgpu, backends, memoryBudgetBytes }`. When
+`"compute"` is not declared, `workers` is `0`, `webgpu` is `false`, and
+`backends` is `[]`. `webgpu` reports whether the browser exposes `navigator.gpu`
+(note: an adapter may still be unavailable on a device until
+`gpu.requestAdapter()` resolves).
+
+### `compute.budget()`
+
+Returns a read-only runtime memory snapshot `{ provisional, measured, declared }`
+that keeps host-measured memory (`measured`: weights, scratch, scene, sound,
+staging, workers) strictly separate from cartridge-declared GPU compute buffers
+(`declared.gpuCompute`, set by `game.declareGpuMemory(bytes)`). Because browsers
+do not expose external GPU buffer usage, declared GPU bytes are never mixed into
+measured totals.
+
+### `compute.spawn(script)`
+
+Spawns a sandboxed background worker running a script listed in
+`manifest.workers` and returns a handle
+`{ id, script, status, backend, error, errorKind, queueDepth, submit(payload, transferables?), cancel(jobId), poll(maxItems?), terminate() }`.
+
+Inside a compute worker, `files.stat()`, `files.list()`, `files.read()`,
+`game.onJob()`, `game.reply()`, `game.progress()`, `game.error()`,
+`game.pace()`, `game.pacing()`, `game.declareGpuMemory(bytes)`, `game.gpu`,
+`audio.onAttach()`, `console.log()`, and `gpu` (the browser's own `GPU` object,
+captured before non-device globals are removed, or `null` when unavailable) are
+provided. Network, storage, nested worker, and DOM globals remain stripped.
+
+`game.pacing()` returns `{ pace, headroomMs, lastFrameMs, targetFrameMs, missedRecent }`
+so a worker can yield or shrink work when recent frames left little headroom.
+`game.gpu` offers optional helpers alongside raw `gpu`:
+`submitSmall(device, commandBuffers, opts?)` (submits small batches with yields
+and reports submission duration to the console's performance record),
+`trackWork(promise, opts?)` (arms the host GPU watchdog),
+`watchDevice(device, onLost?)` (reports `gpu-device-lost`, `gpu-out-of-memory`,
+and `gpu-validation-error` cleanly), and `reportError(kind, message, jobId?)`.
+
+If a tracked GPU submission does not finish within its watchdog window, the host
+terminates only that compute worker, keeps the game running and console drawing
+intact, and delivers `errorKind: 'gpu-timeout'` to the cartridge.
 
 ## `scene`
 

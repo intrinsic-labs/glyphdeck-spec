@@ -39,7 +39,9 @@ code. This document is the studio-side reference for every field.
 | `format` | yes | Manifest schema version. Use `1`. The console refuses a format newer than it understands — see [Format versioning](#format-versioning). |
 | `spec` | no | The cartridge spec version the cartridge was written for, a `"MAJOR.MINOR"` string. Absent → `"1.0"`. A client refuses a cartridge whose major differs from its own or whose minor is higher. `glyph pack` always writes it. See [Spec version and profiles](#spec-version-and-profiles). |
 | `droid` | no | Core 1.1 policy: mode, reason, required gates and bounded declarations. See [Droid policy](#droid-policy-droid). |
-| `profiles` | no | The optional spec profiles the cartridge needs: any of `"scene3d"`, `"audio"`, `"multiplayer"`. Core is implied and never listed. Absent → the profiles `capabilities` imply. A client refuses a cartridge naming a profile it lacks. `glyph pack` always writes it. See [Spec version and profiles](#spec-version-and-profiles). |
+| `profiles` | no | The optional spec profiles the cartridge needs: any of `"scene3d"`, `"audio"`, `"multiplayer"`, `"compute"`. Core is implied and never listed. Absent → the profiles `capabilities` imply. A client refuses a cartridge naming a profile it lacks. `glyph pack` always writes it. See [Spec version and profiles](#spec-version-and-profiles). |
+| `gpu` | no | Optional WebGPU compute requirement: `"uses"` (uses WebGPU in compute workers when available and MUST fall back to CPU/WASM when absent) or `"needs"` (requires WebGPU compute; the store and player refuse the cartridge plainly before play on devices without WebGPU). Any other value is refused. Pair with `"capabilities": ["compute"]` and `workers`. |
+| `workers` | no | Optional array of background compute worker script paths (e.g. `["workers/worldGen.js"]`) packaged alongside scripts and launched via `compute.spawn()`. |
 | `multiplayer` | no | `{ "network": "anywhere" }` (what you get by leaving it out) lets players join from the same network or over the internet with a code. `{ "network": "local" }` keeps play to consoles on the same network. Needs the `"multiplayer"` capability. DevKit 2.35. See [the wire spec](multiplayer-wire-v1.md#same-network-play). |
 | `id` | yes | The game's permanent identity: lowercase words joined by hyphens (`^[a-z0-9]+(-[a-z0-9]+)*$`), at most 64 characters, not starting with `share-` or `local-`. It owns a player's saves. **Never change it after release, and never reuse it for another game.** `title` can change at any time. `glyph check` and `glyph pack` refuse an id outside this rule. |
 | `title` | yes | Launcher row text. ≤256 characters, non-empty. |
@@ -258,8 +260,8 @@ same error wording. Stay below them rather than relying on the fault behavior:
 - Shelf labels: `version` ≤32, `genre` ≤64, `developer` ≤128 characters. The
   console treats an over-long label as absent; `glyph pack` errors on it.
 - Sticker: at most 7 rows of at most 30 cells.
-- Total packed bytes: no ceiling is enforced today. The limit is a
-  hosted-catalog decision that is not set yet.
+- Total packed bytes: at most 512 MiB. It is what a player downloads before the
+  first play, so `glyph pack` refuses a cartridge over it and says how big it is.
 
 ## Display class (`display`)
 
@@ -420,7 +422,7 @@ Rules, all normative:
 
   Break that ordering and lit 3D geometry shades to visibly wrong variants.
   Half-block art and the 2D color mnemonics assume the same shape.
-- **Screen only.** The shell chrome — companion bar, ABXY, menus outside
+- **Screen only.** The shell chrome — droid bar, ABXY, menus outside
   a running game — keeps resolving through the console theme. A cartridge cannot
   restyle the console.
 
@@ -435,19 +437,12 @@ sprite/billboard code table's (`sprite-map-api-v1.md` §Palette codes):
 |---|---|---|---|---|
 | **extended** | `ink charcoal slate silver` | `maroon amber olive forest` | `deepTeal navy violet wine` | `brightOrange brightTeal brightPurple brightPink` |
 
-### Authoring one in the studio
+### Authoring one
 
-The Palette Lab (Design → ◐ Palette) edits the live 32 slots and every
-emulator frame follows immediately. **While any slot is being auditioned,
-`glyph pack` embeds the whole live lab palette as the packed manifest's
-`palette`, replacing an authored one**, and says so in the pack log — a lab
-session is exactly what the next sideload puts on glass. Clear the lab (or
-copy its colors into `manifest.json`) before packing a build that should ship
-the authored palette.
-
-Resolution order, in both the emulator and `glyph pack`: **lab override →
-the cartridge's `manifest.palette` → the console defaults.** The device knows
-only the last two; the lab is a studio-side stage in front of them.
+Write `palette` in `manifest.json`; the Simulator and `glyph screenshot --game`
+show it. Resolution order, in the emulator and on the device: **the cartridge's
+`manifest.palette` → the console defaults.** `glyph pack` keeps the authored
+palette.
 
 ## `controls` — mouse capture
 
@@ -473,9 +468,8 @@ nothing on touch or gamepad, which always work.
 ## `audience` — who the game is for
 
 Optional. A cartridge says who it is for. **Specified for the console, not
-yet built there**. The authoring tool implements its half — the full
-readout in the cartridge panel, described below — and packs the field into
-every manifest that declares it, so a `.glyph` already carries the claim
+yet built there**. The authoring tool implements its half: it validates the
+field and packs it into every manifest that declares it, so a `.glyph` already carries the claim
 whenever the console catches up. Until then this section describes what a
 console that reads `audience` prints on the shelf above the description, in
 bright green, before anything runs:
@@ -523,13 +517,11 @@ no badge never means "unsafe", only "unstated".
 
 ### What the console and the studio do with it, today
 
-**Only the studio implements any of this.** The full readout — every declared
-axis, plainly worded, including `mild` and `helpful` — is live in the studio's
-cartridge panel now. The **console implements none of it**: no shelf badge,
-no INFO-screen readout, no gate, no refusal. The console does not decode
-`audience` at all, so a `.glyph` that declares the field loads on-device
-exactly as one that doesn't — the block is inert cargo until a console reads
-it. The rest of this section is normative for the console side once it's
+**Nothing displays any of this yet.** The studio validates the declared values.
+The **console implements none of it**: no shelf badge, no INFO-screen readout,
+no gate, no refusal. The console does not decode `audience` at all, so a
+`.glyph` that declares the field loads on-device exactly as one that doesn't —
+the block is inert cargo until a console reads it. The rest of this section is normative for the console side once it's
 built, not a description of current device behaviour.
 
 **The badge**, once a console reads this field, is meant to carry the
@@ -537,7 +529,7 @@ reassuring facts and only those — each part appears only if its axis was
 declared at its most forgiving value. `mild` and `helpful` are real
 information but they are not badges; a badge that has to be qualified is
 worse than no badge, so they are meant to appear only in the full readout on
-the INFO screen (which the studio's cartridge panel already shows today),
+the INFO screen (which is not built),
 where there is room to say them plainly.
 
 **Nothing else happens.** The block does not gate a launch, change input

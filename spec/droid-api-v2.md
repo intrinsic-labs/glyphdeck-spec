@@ -504,7 +504,9 @@ showing player-only input cannot open it and a real droid effect can.
 
 ## Persistent identity and names
 
-Nicknames MUST be chosen by the droid. A host MUST NOT require or offer
+Naming things is one droid's quirk, not every droid's: with any other, a host
+gives no nicknames and uses declared labels. A cartridge MUST read well without
+nicknames. Nicknames MUST be chosen by the droid. A host MUST NOT require or offer
 free-text entry from the player for names. Names MUST NOT be reused within
 the same `[droidId,manifest.id,worldId]` scope, including hidden entities.
 

@@ -15,7 +15,6 @@ my-game/
   assets/
     meshes/<name>.mesh.json
     models/<name>.model.json
-    terrain/<name>.terrain.json
     actors/<name>.actor.json
     music/<name>.music.json
     music/<name>.cues.json
@@ -50,6 +49,10 @@ my-game/
 - `indices` — triangles, 3 per face, CCW winding for the outward normal.
 - `faceColors` — one palette index (0–15, or 0–31 in a `"colors": 32`
   project) per triangle.
+- `kind` (optional) — what the object is: `nature`, `building`, `vehicle`,
+  `character` or `prop`. The map editor lists and hides objects by it. Without
+  one it goes by the name (`oak-tree` is nature), so add it when a name would
+  mislead. It is **stripped at bake**; any other value is refused.
 - `credit` — **required when the asset was ingested from an external
   source**; omitted for original work. All four fields are strings.
 - `source` — **studio-only import provenance**, written by the importers and
@@ -112,12 +115,12 @@ describes.
 **Nothing about a placement enters a chain.** The error is a fact about a pair
 of meshes; `selectLevel` re-applies the instance's own `scale` at selection
 time, which is exactly why the authored number is scale-free. That is also why
-the block lives on the mesh and not on a `.terrain.json` scatter entry, where
+the block lives on the mesh and not on a level object, where
 one prop's three numbers would be written once per instance.
 
 **What honors it.** `GK3.mesh(name)` returns a `scene.lod(...)` chain instead
 of a bare mesh handle when the named mesh carries a block, and
-`GK3.terrain(name).scatter()` therefore plants chained nodes; the studio's
+`GKLevel.load(name)` therefore plants chained nodes; the studio's
 Design viewport builds the same chain, so the editor draws what the console
 draws. A console that predates `scene.lod` degrades to level 0.
 
@@ -132,7 +135,7 @@ payload.
 
 A 3D thing drawn by hand, as named parts made of simple solids. `GKModel.create`
 (`glyphkit-primitives-v1.md` §GKModel) stands one up; `GK3.mesh`, a terrain's
-`scatter` and an actor's `mesh` use it as one still mesh. Baked shape:
+A level object and an actor's `mesh` use it as one still mesh. Baked shape:
 `GLYPH_ASSETS.models.<name>`, present only when a project has one.
 
 ```json
@@ -177,93 +180,17 @@ A 3D thing drawn by hand, as named parts made of simple solids. `GKModel.create`
   propeller or a radar needs so that it does not pause once a turn.
 - `glow` lights a colour from within, `{ "palette index": 0 to 1 }`, so a lamp or
   a window stays bright in shade. It lights nothing around it; add a light for that.
-- `title` and `credit` are as for a mesh. A model and a mesh may not share a name.
+- `title`, `kind` and `credit` are as for a mesh. A model and a mesh may not share a name.
 
 The bake **refuses** an unknown field, more than 64 parts or 512 solids, a
 reference to a part or mesh that is not there, and a plate that is not convex.
 `glyph budget` counts each drawn part as one mesh.
 
-## Terrain — `assets/terrain/<name>.terrain.json`
-
-```json
-{
-  "format": 1,
-  "cols": 32,
-  "rows": 32,
-  "cellSize": 1.0,
-  "heights": [0.0, 0.1, ...],
-  "bands": [
-    { "upTo": 2.0, "color": 7 },
-    { "upTo": 5.0, "color": 3 },
-    { "upTo": 1e9, "color": 1 }
-  ],
-  "scatter": [
-    { "mesh": "pine-tree", "x": 4.5, "z": 12.0, "yaw": 1.2, "scale": 1.0, "tilt": 0.3 }
-  ],
-  "lighting": {
-    "ambient": 0.18,
-    "exposure": 1,
-    "lights": [
-      { "id": "sun", "kind": "sun", "azimuth": 0.49, "elevation": 0.44, "intensity": 0.82 },
-      { "id": "lamp-1", "kind": "point", "pos": [8, 3, 12], "intensity": 1.5, "range": 9 }
-    ]
-  },
-  "sky": {
-    "mode": "day",
-    "stars": false,
-    "moon": false,
-    "clouds": true,
-    "driftSpeed": 0.03,
-    "starSize": 1,
-    "moonSize": 1,
-    "sunSize": 1.4,
-    "cloudSize": 1.2
-  }
-}
-```
-
-- `heights` — row-major, `cols·rows` numbers; sample layout and banding
-  semantics exactly as in `spec/scene-api-v1.md`.
-- `scatter` — instances placed on the terrain: `mesh` names a
-  mesh or model asset in the same project; `y` is implied by
-  the terrain height at `(x, z)`. `yaw` (radians) and `scale` (default 1) are
-  authored directly.
-- `scatter[].tilt` (optional, 0–1, default 0) — how far the instance leans
-  with the ground under it: **0 stands straight up** (every terrain authored
-  before tilt existed), **1 stands flush with the surface normal**. It is an
-  *authoring* field. The bake resolves it against the heightfield and writes
-  the `pitch`/`roll` `scene.place` takes; the console never sees `tilt`, and an
-  untilted instance bakes with no rotation fields at all. Because the lean is
-  derived from position rather than authored, moving an instance re-leans it
-  onto its new slope with no second edit. Rocks and debris want 1; a tree that
-  should read as having grown toward the light wants ~0.3.
-- `lighting` — the scene's lighting rig, authored in the studio's terrain
-  editor. This is the **authoring** shape (`kind` ∈ `sun | directional |
-  point`; parallel lights aimed by `azimuth`/`elevation` in radians, where the light
-  comes **from**: azimuth 0 is +X and turns toward +Z, a directional's
-  `anchor` is a cosmetic gizmo position). The bake lowers it into the console's
-  `scene.lighting(...)` shape (parallel lights → `type:"dir"` travel vectors);
-  a cartridge applies it with `GK3.terrain(name).light()`. **Omitted → the
-  rig default** (one grazing sun, ambient 0.18; `scene`'s own default, for a game
-  that never sets a rig, is 0.25) — existing terrains are
-  unaffected. Monochrome only: a light carries `intensity`, never a color.
-- `sky` — the scene's authored skybox (`spec/scene-api-v1.md` §Sky), edited
-  in the studio's Sky panel. `mode` ∈ `night | day | overcast`; `stars` /
-  `moon` / `clouds` are booleans; `starSize` / `moonSize` / `sunSize` /
-  `cloudSize` (> 0, default 1) scale those elements relative to the
-  reference look and `starDensity` (> 0, default 1) multiplies how many
-  stars there are; `driftSpeed` (≥ 0) is the authoring-only cloud animation
-  rate — a cartridge applies the sky with `GK3.terrain(name).sky()` at
-  init and `sky(elapsedSeconds)` per frame, which lowers it to
-  `scene.sky({..., drift: elapsed · driftSpeed})`.
-  **Omitted → no sky** (uncovered cells keep showing the 2D buffer).
-
 ## Actor — `assets/actors/<name>.actor.json` (3D characters)
 
 A gameplay character's **stable visual identity**: a reference to one baked
 mesh plus appearance knobs. Actors exist so a 3D cartridge's cast is a
-discoverable project artifact (browsable and editable in the studio's Actors
-surface) instead of literal geometry buried in runtime code. Gameplay tuning —
+discoverable project artifact instead of literal geometry buried in runtime code. Gameplay tuning —
 health, speed, AI — deliberately stays in game code; the actor is appearance
 only.
 
@@ -279,7 +206,7 @@ only.
 ```
 
 - `format` — schema version, `1`.
-- `mesh` — **required**; the name of a mesh or model asset in the same project. Validated at bake time, like terrain `scatter`.
+- `mesh` — **required**; the name of a mesh or model asset in the same project. Validated at bake time, like level objects.
 - `title` (optional) — display name for editors/UI.
 - `scale` (optional, default 1, > 0) — uniform scale applied when the actor is
   placed (`GK3.actor(name).place(...)` passes it to `scene.place`).
@@ -613,57 +540,166 @@ it is first wanted. Play it with `GKAudio` (`glyphkit-primitives-v1.md`
 Only ship sound you may give away. Speech from a paid voice service needs that
 service's commercial licence.
 
-## Level — `assets/levels/<name>.level.json` **[ADDED in DevKit 2.32.0]**
+## Level — `assets/levels/<name>.level.json`
 
-A 3D space as a list of pieces. `GKLevel.load` (`glyphkit-primitives-v1.md`
-§GKLevel) builds the meshes and the collision from the same lines. Baked shape:
-`GLYPH_ASSETS.levels.<name>`, present only when a project has one.
+A level is one place: land, built pieces, objects, spawns, pickups, triggers and
+its complete environment. `format` is **2**. Include at least one of `land`,
+non-empty `pieces` or non-empty `objects`. Empty space may contain objects alone.
+All positions use local coordinates, Y up. Land's corner, when present, is
+`[0,0,0]`. Every authored angle is in **degrees**. `areas` is reserved and
+refused; this version does not stream child areas.
 
 ```json
 {
-  "format": 1,
-  "bounds": { "minX": -10, "maxX": 10, "minY": -1, "maxY": 6, "minZ": -10, "maxZ": 10 },
-  "materials": { "floor": { "color": 17, "alt": 3, "tile": 2 }, "shell": { "color": 25, "trim": 9 } },
-  "pieces": [
-    { "type": "floor", "at": [0, -1, 0], "size": [20, 1, 20] },
-    { "type": "wall", "at": [0, 0, 4], "size": [12, 3, 0.4], "material": "shell",
-      "doors": [{ "offset": 2, "width": 1.6, "height": 2.2 }] },
-    { "type": "stairs", "at": [-6, 0, 0], "size": [3, 2.4, 4.8], "yaw": 90, "steps": 8 }
-  ],
-  "spawns": [{ "team": "player", "at": [0, 0, -8], "yaw": 0 }],
-  "pickups": [{ "kind": "health", "at": [4, 0, 0], "amount": 25, "respawn": 20 }],
-  "triggers": [{ "id": "vault", "at": [0, 0, 8], "size": [4, 3, 2] }],
-  "ambient": 0.25, "exposure": 1,
-  "lights": [{ "type": "sun", "yaw": 30, "elevation": 50, "intensity": 0.8 },
-             { "type": "point", "at": [0, 2.5, 8], "range": 9, "intensity": 1.2 }]
+  "format": 2,
+  "land": { "cols": 2, "rows": 2, "cellSize": 20, "heights": [0,1,2,3], "bands": [{"upTo":40,"color":7}] },
+  "materials": {"shell":{"color":25,"trim":9}},
+  "pieces": [{"type":"wall","at":[0,0,4],"size":[12,3,0.4],"material":"shell"}],
+  "objects": [{"mesh":"pine","onLand":[10,12],"rotation":[0,130,0],"alignToGround":0.3,"scale":1.2}],
+  "lighting": {"ambient":0.24,"lights":[{"id":"sun","kind":"sun","azimuth":30,"elevation":50,"intensity":0.8}]},
+  "sky": {"mode":"day","clouds":true,"driftSpeed":0.03},
+  "haze": {"start":260,"end":1250,"density":0.75},
+  "day": {"startHour":10,"moments":[
+    {"hour":6,"sky":{"mode":"day","twilight":1},"lighting":{"lights":{"sun":{"azimuth":90,"elevation":2,"intensity":0.05}}}},
+    {"hour":12,"sky":{"twilight":0},"lighting":{"lights":{"sun":{"azimuth":180,"elevation":60,"intensity":0.8}}}},
+    {"hour":21,"sky":{"mode":"night","twilight":1},"lighting":{"lights":{"sun":{"azimuth":275,"elevation":-12,"intensity":0}}}}
+  ]}
 }
 ```
 
-- Every `at` is the centre of a thing's **underside**, every `size` is
-  `[width x, height y, depth z]`, and every angle is in **degrees**. Yaw 0 faces
-  +Z. Ramps and stairs climb the way they face.
-- `type` is `floor`, `wall`, `ramp`, `stairs`, `ceiling` or `cover`. A piece
-  takes the material named in `material`, else the one named after its type.
-  `id` names it in messages. `solid: false` is scenery nobody collides with;
-  `visible: false` is an invisible wall; `layer` is its `GKWorld` layer.
-- A `wall` may have `doors`: `offset` along its width from the centre, `width`
-  and `height`. The lintel above each is made for you. `stairs` take `steps`
-  (1–64; without it, one per 0.3 of height).
-- A material is `{ color, alt, trim, tile }`: `alt` checkers tops, `trim` edges
-  walls and steps, and `tile` is the size of a face. **Smaller tiles cost
-  triangles.** All three colours are palette indices.
-- `spawns` need a `team`; `pickups` a `kind` and, to come back, `respawn`
-  seconds. Any other field on a spawn, pickup or trigger is yours and arrives
-  untouched. `triggers` are volumes, `size` as above.
-- `lights` are `sun` (where it stands in the sky: `yaw`, `elevation`) or `point`
-  (`at`, `range`); with `ambient`, `exposure` and `shadeInHue` they become the
-  `scene.lighting` rig. The eight-light limit applies.
+### Land
 
-The bake **refuses** a malformed level (every number must be finite), one with
-no spawn point, one with more triangles than a scene can hold, geometry or things outside `bounds`, a spawn standing inside something or over a hole, and a
-doorway a character (radius 0.35, height 1.8) does not fit through. It **warns**
-about steps higher than 0.4, ramps steeper than 1:1 and buried pickups.
-`glyph budget` counts each visible piece as one mesh and one node.
+`cols` and `rows` are integers ≥2, `cellSize` finite and positive. `heights`
+contains exactly `cols * rows` finite numbers, row-major. Each cell uses the
+renderer's two triangles, split along `fx + fz = 1`; queries clamp to the land
+edge. `bands` is a non-empty array of `{upTo, color}`, ascending by finite
+`upTo`, with palette indices valid for the cartridge. There is no independent
+land-size ceiling: land and all resident geometry must fit the scene's budget.
+
+### Built pieces and things
+
+`pieces` contains `floor`, `wall`, `ramp`, `stairs`, `ceiling` or `cover`.
+`at:[x,y,z]` is the centre of the underside, `size:[width,height,depth]` is
+positive, and optional `yaw` is degrees toward +X from +Z. Ramps and stairs
+climb along +Z before yaw. `stairs.steps` is 1–64 (omitted: rise ≤0.3 per step).
+A wall's `doors:[{offset,width,height}]` cut real openings; offset is across X.
+Openings must stay within the wall, not overlap, and admit the character.
+`solid:false` omits collision; `visible:false` omits rendering. `id`, `layer`
+and `material` are optional. A named material must exist in `materials`.
+
+Materials map names to `{color, alt?, trim?, tile?}`; palette indices are
+checked. A piece defaults to its type's material or color 2 with tile 2.
+`alt` checkerboards horizontal surfaces; `trim` colors edges and stair risers;
+positive `tile` controls subdivision so local lights can shade a large face.
+
+`bounds`, when supplied, is `{minX,maxX,minY,maxY,minZ,maxZ}`, finite with each
+minimum below its maximum. Geometry and thing origins must be within it.
+`body` optionally overrides `{radius:0.35,height:1.8,stepHeight:0.4,slopeLimit:1}`
+for the playability checks.
+
+`spawns` are optional `{id?,team?,at,yaw?,free?}`. Walking spawns need supporting
+land or a piece within 1 unit below and body clearance/headroom. `free:true`
+skips these checks for flying things. Pieces without spawns produce a warning.
+`pickups` are `{id?,kind,at,yaw?,respawn?,...}`; `kind` is a non-empty string,
+positive `respawn` is seconds; other gameplay fields such as `amount` survive.
+Buried pickups warn. `triggers` are `{id?,at,size,yaw?}` volumes, underside
+anchored. IDs must be unique within each kind.
+
+### Objects
+
+An object names a mesh or model asset with `mesh`. Its placement is exactly one
+of `at:[x,y,z]` (fixed model origin) or `onLand:[x,z]` (requires land).
+`scale` defaults to 1, finite and strictly positive with no upper bound.
+`rotation:[X,Y,Z]` defaults to zero, each in `[-180,180)`, matrix **Ry·Rx·Rz**.
+The model's original pivot never moves. Handles may turn indefinitely; writers
+normalize the stored angles.
+
+On land, omitted `lift` means automatic rest: transform every rest-pose vertex
+by rotation and scale and set origin Y to
+`max(land.heightAt(x+dx,z+dz)-dy)`. No vertex is below its land and at least one
+touches. Recompute when land, model, placement, rotation or scale changes.
+An explicit finite `lift`, **including 0**, instead sets origin Y to the land
+under the origin plus that offset. Negative offsets sink objects.
+`alignToGround` is on-land only, 0–1, default 0. Blend world up toward the exact
+face normal by that amount and normalize, then pre-multiply authored rotation
+by the shortest up-to-normal rotation. Lower the final matrix to the console's
+yaw/pitch/roll; at a pole fix roll to 0 and assign the remaining turn to yaw.
+`lift` and `alignToGround` are refused on fixed `at` objects. Objects are visual;
+they do not create solid colliders. LOD chains and models keep their references.
+
+### Lighting, sky and haze
+
+`lighting` replaces the whole rig. Its settings are `ambient` (0–1, default
+0.25), `exposure` (≥0, default 1), `shadeInHue` (boolean, default false), and
+`lights` (an array, empty stays empty). Omitted lighting uses the console's
+initial rig: ambient 0.25, exposure 1, shadeInHue false, sun azimuth 0,
+elevation 45, intensity 0.75. Up to 64 lights may be declared; eight shade a
+frame under the Scene API's selection policy.
+
+Each light needs a unique non-empty `id` and `kind`: `sun`, `directional`, or
+`point`. One sun at most. A parallel light's `azimuth` defaults to 0 and its
+`elevation` to 50 (−90 through 90); azimuth 0 faces +Z and increases toward +X.
+These angles point **toward the source**; negate the direction for the renderer.
+The sun is always sent first, even at zero intensity, so its sky disc follows
+it. Point lights have `at:[x,y,z]` and positive `range`. All lights have finite
+`intensity` ≥0, default 1. Colored lights are outside this format.
+
+`sky` takes `mode` (`day`, `night`, `overcast`, default day), `twilight` (0–1,
+default 0), `stars`, `moon`, `clouds` (booleans, default false), `driftSpeed`
+(≥0, default 0), `starSize`, `starDensity`, `moonSize`, `sunSize`, `cloudSize`
+(positive, default 1). Drift is elapsed seconds × driftSpeed; it is independent
+of clock hour. Omitted sky clears it.
+
+`haze` is the Scene API fog configuration: `start` (≥0, default 0), `end`
+(required, greater than start), `density` (0–1, default 1), optional `color`
+(palette index or null) and `luminance` (0–1 or null). Null or omitted anchors
+follow the current sky. Omitted haze clears it.
+
+### The day
+
+`day.startHour` defaults to 0 and lies in `[0,24)`. `moments` is an array of
+unique hours in `[0,24)` with partial `sky`, `lighting`, and `haze` settings.
+Sky/haze tracks need their base section. Unknown settings or light IDs are
+errors. Moment `lighting.lights` is an **ID-keyed object**, never an array;
+light kind and id cannot change. Point position and range may be keyed.
+Parallel light azimuth and elevation are keyed together as one direction.
+`driftSpeed` cannot change through the day.
+
+Each setting has its own sparse track. Zero keys: hold the base. One key:
+hold that value all day. Multiple keys: cyclic interpolation, including across
+midnight. Preserve explicit values equal to the base: they bring a setting
+back. Numbers interpolate evenly. Directions slerp along the shortest arc,
+including over the zenith; exactly opposite adjacent directions need an
+intermediate key. `mode`, `stars`, `moon`, `clouds`, `shadeInHue` and haze
+`color` hold until the next key naming them. Null haze anchors hold until the
+next key as well. Haze end must exceed start throughout the day.
+
+The game owns time. Loading compiles tracks once; nothing advances by itself.
+`level.look(hour,seconds)` applies the complete sampled environment and only
+submits changed sections. It clears absent sky/haze, restores omitted lighting,
+and re-applies after a scene reset or another environment write.
+`level.look()` uses the opening hour; `level.sampleLook(hour,seconds)` returns
+independent plain authored data, including sky drift, safe to change.
+
+### Authoring and packaging
+
+`glyph bake`, `glyph check` and `glyph pack` validate this format using the
+shipping runtime. Referenced models/meshes must exist. Land, piece and object
+geometry share scene budgets; repeated objects share geometry and cost one
+node each. An authored look/day no game script applies warns. Credits use the
+same `credit` block as meshes and flow into the packed manifest.
+
+`glyph level convert <file.terrain.json|file.level.json> [--out FILE]` converts
+format 1 authoring files. Terrain conversion writes to `assets/levels/`, keeps
+the source for review and refuses to overwrite an existing destination; remove
+the terrain source after updating game code to `GKLevel.load` and `look`.
+Level conversion replaces the named source unless `--out` is supplied. Converted
+angles round to three decimals. Level writers use two-space JSON, one land row
+per line in `heights`, numeric vectors inline and short placement/light records
+on one line (about 160 columns); unknown JSON fields are preserved.
+Terrain sources are refused by bake with one actionable message. Bundle readers
+still accept old paths in already packed cartridges, which carry their own
+runtime scripts. Conversion never rewrites game-owned clocks or drawing code.
 
 ## Data — `assets/data/<name>.data.json` (the generic kind)
 
@@ -681,8 +717,8 @@ list, a dialogue tree, a tuning table.
   toward the 8 MiB all scripts share, so keep out what the game doesn't use.
 - Source files do **not** ship in the `.glyph` (the baked values do), the same
   as music and sfx.
-- **This is the bake path a studio tuning panel writes to.** A panel binds
-  `assets/data/<name>.data.json`, the dev server re-bakes on save, and
+- **This is the tuning path.** Edit `assets/data/<name>.data.json`, the dev
+  server re-bakes on save, and
   `GK.tune(table)` merges it onto the game's tuning table — see
   `sprite-map-api-v1.md` for `GK.data` / `GK.tune`.
 
@@ -723,6 +759,8 @@ still bakes and still renders correctly.**
 | revision | change |
 |---|---|
 | DevKit 2.40.0 | **Manifest `eachFrame`**: `"clear"` wipes `screen` and `hud` before each frame's `update`; `"keep"` leaves the last picture. `glyph check`, `run`, `pack` and `dev` require one of the two. Players treat an absent value as `"keep"`, so a cartridge packed earlier behaves as before. A console predating this mint ignores the field and keeps the picture, so a `"clear"` cartridge that relies on the wipe leaves stale cells there. Core stays at 1.0. |
+| DevKit 2.42.0 | **Level format 2**: one place carries land, pieces, fixed or land-planted objects, lighting, sky, haze and sparse day tracks. `GKLevel.load`, `heightAt`, `look` and `sampleLook` own it; refresh `glyphkitLevel.js` and `glyphkit3d.js` together. `GK3.terrain` is removed. Source files use degrees, +Z azimuth and explicit placement. Omitted on-land `lift` rests transformed vertices automatically; an explicit number, 0 included, sets the origin offset. `glyph level convert` preserves format 1 placement and rigs; terrain source files are refused at bake. Already packed cartridges retain their own runtime and old file paths. Mesh/model `kind` is authoring metadata for object categories and is stripped at bake. **Studio pictures itself:** `glyph screenshot` gives a PNG of the whole Studio window, and `glyph screenshot --game` the running game alone. A game whose guidance predates this gets the window from the address it already knows. **Fitted titles**: `GKHud.fitTitle`, and declared screen titles fitted when the cartridge carries the `ansi-shadow` face. Fitted titles in the solid faces draw with no plate unless the screen declares one. Runtime script only: a console predating the mint runs it unchanged, because the faces travel in `fonts.gen.js`. A cartridge without that face, or with a screen `face` or `scale`, draws as before. **Live generation, binary data files, background compute, fast dynamic 3D, generated sound, and binary world saves:** cartridges may package uncompressed binary data under `assets/data/` (read whole or by byte range via `files.*`), declare `"compute"` and `manifest.workers` for sandboxed background workers (`compute.spawn()`), create large meshes mid-run or amortized via `scene.stageMesh()`, bend vertices/colors in place via `scene.updateMeshVertices()`/`scene.updateMeshColors()`, blit fast glyph arrays via `screen.blit()`, synthesize clips and continuous worker-attached PCM streams (`sound.reserveClip()`/`sound.createStream()`), and persist quota-controlled transactional binary world checkpoints (`saves.*`), with alternating durable manifests, immutable blobs, serialized operations, explicit read failures, exclusive writer ownership, and bounded save draining. Generated clip registrations pin decoded space until freed; streams negotiate the actual output sample rate, refuse opening writes, bound fallback queues, preserve gain on resume, ignore invalid/unaligned PCM bytes, and explicitly shut down their processor. Save directories use one injective scope encoding, including guest scopes. The Player caps guest binary file bytes at a provisional 128 MiB across the origin, evicts closed guests least recently played with text saves, and protects loaders/open games/writers across tabs. Provisional save limits also bound 512 keys, 1,024 staged operations, 128 KiB manifests and physical blob storage; startup/discard/close sweep orphans, faults revoke saves, and a complete drain has one deadline. Binary saves are unreleased; this mint replaces their initial format without migration. Local data is CRC-verified in 64 KiB chunks before code runs; data-bearing large bundles get a v3 actual-content SHA-256 identity, while legacy and sound-only v2 identities stay unchanged. Local data entries must be ZIP-stored; compressed data slices are refused instead of inflating outside their byte reservation. Catalog data ranges use release-keyed OPFS caching and exact bounded HTTP responses; offline-ready includes complete binary coverage. Runtime memory and queue budgets are provisional until profiled on real mobile devices. Core stays at 1.0; `"compute"` is a new optional profile. |
+| DevKit 2.41.0 | **Wording and the publish check**: maker-facing docs, skills, starters and the intake brief call the companion the droid (code names, stored keys and field names are unchanged, and a brief saved under the earlier heading still opens). `glyph check --publish` now requires a manifest `sticker`. The audio guide describes the Music tab as it is. No file format or runtime behaviour changes, so a console predating this mint runs these cartridges as before. |
 | DevKit 2.39.0 | **Multi-level scenes**: `scene.reset()` clears all nodes and resources across CPU and GPU renderers, returns lighting, fog, sky and camera to starting defaults, advances released handle generations, and re-opens bulk creation until the next `scene.draw()`; `scene.stats().resets` counts resets. `GKLevel.load` returns `meshes` and an idempotent `unload()` that frees only that level's nodes, meshes and colliders in a shared world; `GK3` and `GKModel` handle caches stay current automatically across `scene.reset()`. `glyph budget` evaluates each level individually alongside shared assets. Purely additive; feature-detect `typeof scene.reset === 'function'` on older consoles and refresh `glyphkit3d.js`, `glyphkitLevel.js` and `glyphkitModel.js` together. Core stays at 1.0. |
 | DevKit 2.37.0 | **Models as assets.** `assets/models/*.model.json` (§Model), stood up by `GKModel.create('<name>')`; `GK3.mesh`, `scatter` and actors accept one by name. `GKModel` gains `lathe` and `plate` solids, `turn` and `mirror`, looks, `glow`, clips that keep one speed (`ease: false`), `flatten` and `merge`. All of it is vendored GlyphKit: refresh `glyphkit3d.js` and `glyphkitModel.js` together. No new host API; Core is unchanged. |
 | DevKit 2.33.0 | **Recorded sound and a camera that rolls.** `.mp3` and `.wav` files in `assets/audio` (§Recorded sound), played by `sound.start/set/stop/load` and `GKAudio.start/load/seconds`; `GKAudio.sfx` and `playAt` find them by name. `scene.camera` takes an optional up direction, and `GK3.orientation` keeps a craft and its camera in agreement through loops and rolls. All additive and feature-detected: an older console is silent where a recording would play, and ignores the up direction. Core stays at 1.0. |

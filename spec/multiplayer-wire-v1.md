@@ -132,7 +132,10 @@ joined.
 1. **Handshake (5 s timeout; unauthenticated sockets never count toward the 8-player cap):**
    - Client → Host: `{ "type": "hello", "version": 3, "cartridge": "<id>", "content": "<16-hex-fingerprint>", "id": "<peerID>", "name": "<displayName>" }`
    - Host validates `version === 3`, `cartridge` match, `content` fingerprint match, unique `id` of at most 64 characters, and authenticated peer count `< 8`.
-   - Host → Client: `{ "type": "welcome", "host": { id, name, isLocal: false }, "peers": [...] }` OR `{ "type": "reject", "reason": "..." }` followed by close.
+   - Host → Client: `{ "type": "welcome", "host": { id, name, isLocal: false }, "peers": [...], "room"?: string }` OR `{ "type": "reject", "reason": "..." }` followed by close.
+   - `room` is a random key the host makes for each lobby and sends only in `welcome`, so it is known to admitted consoles alone. A console may show its host page who is in the lobby by it; it never reaches the cartridge. A host that omits it is still a valid host.
+   - A joiner MUST refuse a `welcome` whose `host.id` is not the session id it joined.
+   - Peer ids are chosen by the joiner. A host that has seen an id leave its lobby SHOULD NOT present a later connection under that id to its host page as the same player.
    - Host broadcasts `{ "type": "peers", "peers": [...] }` to existing clients whenever the roster changes.
 2. **Gameplay payloads:**
    - `{ "type": "payload", "from": "<peerID>", "payload": <json> }`

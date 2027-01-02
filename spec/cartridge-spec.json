@@ -40,6 +40,11 @@
       "documents": [
         "multiplayer-wire-v1.md"
       ]
+    },
+    "compute": {
+      "title": "Compute",
+      "capability": "compute",
+      "documents": []
     }
   },
   "api": "api.json"

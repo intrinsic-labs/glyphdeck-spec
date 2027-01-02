@@ -8,7 +8,7 @@ There is one reading, and it has three readers:
 
 | Reader | Reads |
 |---|---|
-| The companion | `objective`, `progress`, `scene` |
+| The droid | `objective`, `progress`, `scene` |
 | Headless assertions (`glyph run --assert`) | `state`, plus event payloads |
 | Telemetry | `scene` buckets time, `progress` orders it, `state` plots it |
 
@@ -96,7 +96,7 @@ Two failure rules, and they are the load-bearing part of the design:
    (a shortened objective still means something; half a record does not). Each
    distinct problem is logged once, not once a second.
 
-## What the companion does with it
+## What the droid does with it
 
 The droid's behavior is **entirely derived**. The cartridge reports a state; the
 console diffs it and decides whether any of it is worth saying. That split is
@@ -106,7 +106,10 @@ companion — but it has a consequence worth knowing while you author:
 > A cartridge whose `objective` never changes and whose `progress` never climbs
 > produces a silent droid. That is not a bug in the console.
 
-Eight situations come out of the reading, on the constants below.
+Eight situations come out of the reading, on the constants below. The console in
+Studio's Simulator tab runs the same situation engine, so the droid there reacts
+to them while you build. Studio has no separate readout of the values; check
+them with `glyph run --assert`.
 
 | Situation | Fires when |
 |---|---|

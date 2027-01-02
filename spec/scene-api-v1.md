@@ -56,11 +56,11 @@ budget:
 - Before the first `scene.draw()` of the cartridge's life — and again after
   `scene.reset()` until the next `scene.draw()` (the load window) — creation is
   unmetered up to the global budgets below; bulk-load freely.
-- After it, at most **1,000 new triangles** may be created between two
-  consecutive `scene.draw()` calls, summed across `scene.mesh`,
-  and `scene.terrain`. Billboards and nodes are not metered (they are cheap).
-  Exceeding throws at creation time with the budget named in the message —
-  stream chunks across frames instead.
+- After it, synchronous mesh/terrain creation is governed by the per-frame
+  streaming construction budget in **§Budgets** below (with `scene.stageMesh()`
+  spreading large builds across frames). Billboards and nodes are not metered
+  (they are cheap). Exceeding the allowance throws at creation time with the
+  budget named in the message.
 
 "Creation is expensive, do it rarely" is guidance, not law: build rarely,
 mutate per frame — and when a streaming world needs the room back,
@@ -314,6 +314,9 @@ scene.visible(n, bool);
 scene.remove(n);                    // frees the node slot (handle dead forever)
 scene.free(resourceHandle);         // reclaims a resource (§Resource lifecycle)
 scene.reset();                      // empties the whole scene and reopens bulk creation
+scene.stageMesh(def);               // amortized mesh creation; publishes atomically over draws
+scene.updateMeshVertices(m, verts, opts); // bend mesh vertices in place (vertTex-only on GPU)
+scene.updateMeshColors(m, faceColors);    // update per-face palette colors in place
 scene.updateTerrain(t, { heights, region }); // new heights on an existing terrain
 scene.camera(px, py, pz, tx, ty, tz, fovYRadians, upX, upY, upZ); // up is optional (below)
 scene.light(dx, dy, dz, ambient01); // convenience: one directional sun + ambient
@@ -425,7 +428,7 @@ dead and left its slot behind, and no verb freed a resource at all. That is
 fine for a world built once at load and fine for nothing else. A cartridge that
 **remeshes** — a world the player edits, a chunk that streams in at one range
 and out at another — allocates on every remesh and deallocates never, so it
-walks into the 512-mesh or 131,072-triangle wall a couple of minutes into play,
+walks into the 4,096-mesh or 393,216-triangle wall a couple of minutes into play,
 however small its world actually is. `scene.free` is the verb that makes a
 long-running world possible.
 
@@ -447,10 +450,10 @@ debugging experience the API could offer. Eviction is therefore explicitly
 two-step — `scene.remove(node)`, then `scene.free(mesh)` — and that is more
 typing on purpose.
 
-**`free` does not refund the streaming meter.** The 1,000-triangle per-frame
-creation budget (§Resources) measures work done between two draws; freeing does
-not un-do work already done. Free as often as you like; you still stream in at
-the metered rate.
+**`free` does not refund the per-frame construction budget.** The per-frame
+synchronous construction work budget (§Budgets) measures work done in one
+frame; freeing does not un-do work already done. Free as often as you like;
+large mid-run builds should use `scene.stageMesh()`.
 
 **Handles are generational.** Slots are recycled, so a handle is not a slot —
 it is the slot plus the **generation** of that slot:
@@ -458,10 +461,10 @@ it is the slot plus the **generation** of that slot:
 ```
 handle = generation · stride + slot
 
-stride  = 65,536 for node handles   (slots < 65,536; the node cap is 4,096)
-        =  1,024 for resource handles (slots < 1,024; the mesh cap is 512)
+stride  = 65,536 for node handles   (slots < 65,536; the node cap is 8,192)
+        =  8,192 for resource handles (slots < 8,192; the mesh cap is 4,096)
 generation starts at 0, increments every time the slot is released,
-and wraps at 32,768 — which keeps every handle a non-negative int32.
+and wraps at 32,768 (nodes) or 262,144 (resources) — which keeps every handle a non-negative int32.
 ```
 
 Normative consequences:
@@ -512,8 +515,8 @@ build the next in the same session at the cost of the heaviest single level:
   single-sun lighting rig, fog off, no sky, default camera). The selected
   luminance ramp (`scene.ramp`) is kept.
 - **Bulk creation re-opens** until the next `scene.draw()`, so a fresh level
-  may be built up to the full scene budgets without hitting the 1,000-triangle
-  per-draw streaming meter.
+  may be built up to the full scene budgets without hitting the per-frame
+  streaming construction meter (§Budgets).
 - **Old handles stay dead.** Every released slot's generation advances before
   slots are recycled, so any handle held from before the reset throws the same
   `no such node` / `no such resource` error and never aliases a new allocation.
@@ -754,7 +757,7 @@ fancier glyph selection (shape-vector matching à la
 alexharri.com/blog/ascii-rendering) — so long as the conformance tolerances
 below pass. Lighting must never introduce a color outside the closed palette.
 
-## Rendered palette (normative) **[ADDED — R2]**
+## Rendered palette (normative)
 
 The console has **32 authored anchors** and **128 generated rendered entries**.
 The anchors are what a person paints with; the rendered entries are what the 3D
@@ -917,7 +920,7 @@ validate against the cartridge's `paletteSize` (16 or 32) exactly as before. Thi
 is what keeps the authoring surface the size of the code table while the renderer
 has as many shades as it needs.
 
-## Emissive faces (normative) **[ADDED — R2]**
+## Emissive faces (normative)
 
 A face that is *painted* as a light source becomes one.
 
@@ -996,7 +999,7 @@ not created, cut by declaration order rather than by strength — so the set is
 stable as the camera moves. Ranking by strength is the *policy's* job, one stage
 later, and it is already specified to be a pure function of camera + rig.
 
-## Sky-tinted ambient (normative) **[ADDED — R2]**
+## Sky-tinted ambient (normative)
 
 Before R2, `scene.sky` and `scene.lighting` were two unrelated systems that
 happened to be on screen at the same time. A cartridge could set a midnight sky
@@ -1198,7 +1201,7 @@ The block elements U+2588/2593/2592 are present in the console face
 (`IBMPlexMono-Bold`) and in the studio's web font; a renderer MUST be able
 to draw them.
 
-## Fog (normative) **[ADDED — R2]**
+## Fog (normative)
 
 `scene.fog(config)` turns on distance fog — aerial perspective, the thing that
 makes a far ridge read as *far* rather than as dark. Retained-mode like
@@ -1323,26 +1326,34 @@ It is a harness hook and never reaches a cartridge — there is no verb for it.
 
 ## Budgets **[DERIVED in DevKit 2.14.0]**
 
-The caps are **derived from a declared scene-memory budget** divided by
-documented per-item costs:
+Updated in DevKit 2.42.0: the caps are **derived from a provisional
+scene-memory budget** (worker arrays, host mirror, GPU textures, and
+construction scratch) divided by documented per-item costs:
 
 ```
-SCENE_MEMORY_BUDGET = 16 MiB
-bytes per triangle  = 96      (indices, face color, vertex + chunk share)
+SCENE_MEMORY_BUDGET = 48 MiB  (provisional until profiled on real iPhones)
+bytes per triangle  = 96      (worker arrays, host mirror, GPU texture share)
 bytes per node      = 512     (transform, bounds, recolor, chunk state)
 bytes per mesh      = 4096    (resource record + chunk index)
 
-triangles = floor(budget · 0.75  / 96)   = 131,072
-nodes     = floor(budget · 0.125 / 512)  =   4,096
-meshes    = floor(budget · 0.125 / 4096) =     512
+triangles = floor(budget · 0.75 / 96) = 393,216
+nodes     = 8,192   (within NODE_HANDLE_STRIDE = 65,536)
+meshes    = 4,096   (within RESOURCE_HANDLE_STRIDE = 8,192)
 ```
 
-- ≤ **131,072 triangles** resident across all meshes + terrains
-- ≤ **4,096 nodes** live at once
-- ≤ **512 meshes** (terrains, billboards and LOD chains each count against it)
-- ≤ **1,000 triangles** created between two consecutive `scene.draw()` calls
-  after the first (the streaming amortization — see §Resources; checked after
-  the total-triangle budget, so the total is always the first wall named)
+- ≤ **393,216 triangles** resident across all meshes + terrains, AND total
+  resident + staged + construction scratch bytes ≤ **48 MiB** (provisional)
+- ≤ **8,192 nodes** live at once
+- ≤ **4,096 meshes** (terrains, billboards, LOD chains, and active staged jobs
+  each count against it)
+- ≤ **65,536 synchronous construction work units** per frame after the first
+  `scene.draw()` (`2·vertices + 4·triangles` with `edges: 'auto'`, or
+  `vertices + 2·triangles` with `edges: 'none'`). Exceeding it throws an error
+  naming `scene.stageMesh()`, which spreads feature-edge and chunk construction
+  across frames in bounded slices (at most one slice per presented frame).
+  For backward compatibility, existing Core 1.0 cartridges without `"compute"`
+  or packaged binary data keep the original **1,000 triangles between draws**
+  rule, replenished on each `scene.draw()`.
 - ≤ **64 lights declared** in a rig, of which ≤ **8 shade any one frame**
   (§Lighting, the per-frame light policy)
 
@@ -1359,8 +1370,11 @@ a reading of device free memory. A cap that varied with the phone would make a
 cartridge load on one device and throw on another, and would leave the
 reference rasterizer unable to arbitrate anything. Every implementation
 computes these from the same constants and reaches the same numbers.
+`scene.stats().memory` reports measured resident, staged, and scratch bytes
+against `limitBytes` alongside an explicit note that worker JS heap and WebGL
+driver internal allocations cannot be measured from JavaScript.
 
-**Resident is not visible.** 131,072 is what the scene may *hold*; the console
+**Resident is not visible.** 393,216 is what the scene may *hold*; the console
 is engineered to *draw* **40,000 triangles at up to 8 lights at 60 fps** on
 A15/A16-class hardware (`batterySaver`'s 30 fps doubles that). Culling and LOD
 decide which is which. Authoring tools should advise against the visible
@@ -1533,9 +1547,11 @@ revision still loads and still renders correctly.**
 | DevKit 2.16.0 | **`scene.project()`** (§Spatial queries) added for the declarative HUD format (`hud-format-v1.md`), alongside glyph-ramp selection (§Ramp selection). Additive. |
 | DevKit 2.17.0 | **`scene.free()` + generational handles** (§Resource lifecycle) added. A handle from before the revision is a generation-0 handle and still resolves to the same slot; a cartridge that never frees never notices. Display classes (`manifest-v1.md` `display`) landed in the same mint — a scene3d cartridge now renders on a scaled grid unless it declares `"display": "fixed"`; `screen.*` reports the effective grid, so a cartridge that reads it (as the spec has always required) lays out correctly at every scale. |
 | DevKit 2.18.0 | **`scene.updateTerrain()`** (§Editing a terrain in place) added — purely additive; the result is defined as the resource `scene.terrain` would have baked from the updated grid. The default glyph ramp changed from `classic` to `deep`, and the choice moved from the cartridge trial surface to a console-wide setting (§Ramp selection): every scene draws with denser darks unless the player chooses otherwise. `scene.ramp(null)` now restores the console's selection rather than a shipped constant. |
-| DevKit 2.21.0 | **Authored LOD chains** (`asset-formats-v1.md` §Mesh LOD chains). Nothing in *this* spec moved — `scene.lod` is unchanged, and so is selection. What changed is who calls it: a `.mesh.json` may now carry an `lod` block, `GK3.mesh(name)` returns a chain instead of a bare mesh handle when it finds one, and `GK3.terrain(name).scatter()` therefore plants chained nodes. A cartridge packed before the mint has no `lod` blocks and is byte-for-byte unaffected; one packed after draws the levels its assets authored. `GK3.geometry(name)` is the door to the raw level-0 handle, for a cartridge assembling a chain by hand. |
+| DevKit 2.21.0 | **Authored LOD chains** (`asset-formats-v1.md` §Mesh LOD chains). Nothing in *this* spec moved — `scene.lod` is unchanged, and so is selection. What changed is who calls it: a `.mesh.json` may now carry an `lod` block, `GK3.mesh(name)` returns a chain instead of a bare mesh handle when it finds one, and `GKLevel.load(name)` therefore plants chained nodes. A cartridge packed before the mint has no `lod` blocks and is byte-for-byte unaffected; one packed after draws the levels its assets authored. `GK3.geometry(name)` is the door to the raw level-0 handle, for a cartridge assembling a chain by hand. |
 | DevKit 2.39.0 | **`scene.reset()`** (§Resetting the scene) and `scene.stats().resets` added. Empties all nodes and resources across CPU and GPU renderers, returns lighting, fog, sky and camera to starting defaults, advances released slot generations, and re-opens unmetered bulk creation until the next `scene.draw()`. Purely additive: cartridges that never call `scene.reset()` are unaffected frame for frame; feature-detect `typeof scene.reset === 'function'` on consoles predating this mint. |
 
 **Never hardcode a cap.** `scene.limits()` is the reason this table has not
 broken a cartridge: derived quantities move, and a cartridge that reads them
 moves with them.
+
+Level assets and their whole environment are specified in `asset-formats-v1.md` §Level. `GKLevel.look` submits lighting, sky and fog using these primitives; its day tracks are game-owned and introduce no host clock.

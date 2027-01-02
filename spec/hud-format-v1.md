@@ -39,7 +39,8 @@ world) needs the camera, and the camera is engine state. That call is native on
 both sides and requires the `scene3d` capability. A HUD declared without it
 simply has no world-anchored elements.
 
-Optional: `glyphkit.js` + `glyphkitFonts.js`, if a `label` asks for a `face`.
+Optional: `glyphkit.js` + `glyphkitFonts.js`, if a `label` asks for a `face`;
+`glyphkit.js` + `fonts.gen.js` for fitted screen titles (§Titles that fit).
 
 ## The three rules
 
@@ -350,13 +351,50 @@ screens: {
 
 | field | what |
 |---|---|
-| `title` | one `label`, centered above the middle. `face` / `scale` apply. |
+| `title` | a string or a function. Fitted (below) unless `face` or `scale` asks for a `label` exactly so. |
 | `lines` | a centered `rows` block below it. |
 | `prompt` | one centered blinking line near the bottom. |
 | `art` | a centered `art` block above the title. |
 | `dim` | a palette name to flood the grid with first, or omit for none. |
 | `elements` | any additional elements, in the normal vocabulary. |
 | `*At` | `titleAt` / `linesAt` / `promptAt` / `artAt` — nudge one row. |
+
+### Titles that fit
+
+When manifest `"fonts"` declares `ansi-shadow` (and `fonts.gen.js` is listed in
+`scripts` after `glyphkit.js`, before the HUD is created), a screen with a
+`title` and neither `face` nor `scale` fits it to the screen:
+
+1. ANSI Shadow on one line;
+2. ANSI Shadow broken between words onto two or three lines;
+3. the smaller `ansi-compact` face, when declared, the same way;
+4. the narrow `future` face, when declared, the same way;
+5. the micro face;
+6. plain text, wrapped, broken mid-word only if one word is wider than the screen.
+
+A face that lacks any character of the title is skipped, so nothing is dropped.
+Art, title and `lines` are stacked from their real heights and centered above
+the prompt. Art, lines and the prompt sit on plates. A title in ANSI Shadow or
+`ansi-compact` is solid enough to carry itself, so it has none unless the screen
+declares `plate`; give it a `titleColor` that stands out from what is behind it.
+The thinner faces and plain text keep their plate. `artAt`, `titleAt` or
+`linesAt` pins that block where it always sat; with only `linesAt` set the title sits above the
+lines. `elements` keep their own anchors, so put text that belongs under the
+title in `lines`, which may be a function.
+
+Without `ansi-shadow`, or with `face` or `scale`, screens use the fixed offsets
+(`title` centered three rows above the middle, `lines` one below).
+
+The same fitting works without a HUD instance:
+
+```js
+const art = GKHud.fitTitle('Midnight Harbor', { width: screen.width - 2, height: 14 });
+art.lines;  // rows of one width, at most `width` cells
+art.face;   // 'ansi-shadow' | 'ansi-compact' | 'future' | 'micro' | 'plain'
+```
+
+`height` bounds the drawn faces; only a name too long even for plain text runs
+past it. Results are remembered per text and size.
 
 `hud.show('title')` enters a state; `hud.play()` leaves it. While a state is
 up, `hud.draw()` paints **that** instead of your play HUD — except for elements

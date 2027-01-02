@@ -40,6 +40,10 @@ GK.draw(s, sx, sy, { t });               // animate the whole frames list
 - **Frame selection** (`{clip, t, frame}`): `frame` wins if given; else if
   `clip` + `t`, step the clip; else if `t`, step the whole list; else frame 0.
   `fps` defaults to 6. A missing clip throws.
+- **Generated sprites:** `GK.draw(def, sx, sy, opts?)` accepts any plain
+  runtime-generated sprite object matching the same shape (`{ frames: [{ art, colors }], anchor?, fps?, clips? }`
+  or `{ art, colors, anchor? }`), without baking through `GLYPH_ASSETS`. For
+  larger changing glyph art on the console palette, use `screen.blit(x, y, w, h, charCodes, fg, bg?)`.
 
 ## Maps
 
@@ -96,7 +100,8 @@ discoverable failure this mechanism could have.
 
 The convention it exists to serve: every gameplay number in one `const T` with
 a scale contract in the file header and the unit in each trailing comment,
-loaded before `main.js`.
+loaded before `main.js`. Edit the overrides in
+`assets/data/<name>.data.json`.
 
 ## The rest of GlyphKit
 

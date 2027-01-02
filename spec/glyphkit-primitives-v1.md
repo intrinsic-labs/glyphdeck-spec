@@ -499,13 +499,12 @@ A thin delegation to `scene.*` (scene-api-v1.md §Spatial queries, §Diagnostics
 — deliberately not a second implementation. `options` is `{ ignore: [handles] }`
 on every query, usually the asker's own node.
 
-**Which height function to use.** `GK3.terrain(name).heightAt` is a
-*local-space* sampler: it reads the baked heightfield directly, works before
-any node exists (which is why the scatter placement uses it), and knows nothing
-about where the terrain node was actually placed. `GK3.query.heightAt` asks the
-engine, in **world** space, against the geometry that is loaded — so it follows
-a terrain node that was moved, scaled or turned, and it cannot drift from what
-is drawn. Author with the first; play with the second.
+**Which height function to use.** `level.heightAt(x,z)` samples its own land
+in world coordinates, even with `{land:false}`, and returns null without land.
+GK3 camera, pool and sliding helpers treat a null ground sample as empty space.
+`GK3.query.heightAt` asks the engine about loaded geometry, including built
+pieces and transformed terrain nodes. Use the sampler matching what the game
+needs to stand on.
 
 **Degrade loudly, not quietly.** On a console older than 2.14.0
 `GK3.query.available` is false and the methods throw with the version named.
@@ -525,8 +524,8 @@ them in one small game, and `skills/glyphdeck-fps/SKILL.md` is the workflow.
 | `glyphkitInput.js` | `GKInput` | mouse, stick and touch as one view and named actions | — |
 | `glyphkitWorld.js` | `GKWorld` | solid shapes: rays, sweeps, overlaps, hitboxes | — |
 | `glyphkitCharacter.js` | `GKCharacter` | installs `GK3.character`, the walking capsule | `glyphkit3d.js`, `glyphkitWorld.js` |
-| `glyphkitLevel.js` | `GKLevel` | one level file → meshes, collision, spawns, pickups | `glyphkitWorld.js` |
-| `glyphkitCombat.js` | `GKCombat` | hitscan, projectiles, splash, weapons | `glyphkitWorld.js` |
+| `glyphkitLevel.js` | `GKLevel` | one level file → meshes, collision, spawns, pickups | `glyphkitWorld.js` for solid pieces |
+| `glyphkitCombat.js` | `GKCombat` | hitscan, projectiles, splash, weapons | `glyphkitWorld.js` for solid pieces |
 | `glyphkitModel.js` | `GKModel` | parts, sockets and clips | — |
 | `glyphkitView.js` | `GKView` | the gun in your hands | `glyphkitModel.js` |
 | `glyphkitFPS.js` | `GKFPS` | installs `GK3.firstPerson`; the crosshair, hit and damage marks | `glyphkit3d.js`; `glyphkitHud.js` for the marks |
@@ -700,34 +699,48 @@ the player's own `intent.yaw`.
 
 ## GKLevel
 
+Load `glyphkitLevel.js` after baked assets and `glyphkit3d.js` (and
+`glyphkitModel.js` for model objects). `glyphkitWorld.js` is needed only for
+solid built pieces. Source schema: `asset-formats-v1.md` §Level.
+
 ```js
-const arena = GKLevel.load('arena', { world, mesh: true, light: true });
-arena.spawnsFor('player'); arena.spawnFor('player', avoid);   // furthest from danger
-arena.updatePickups(dt, player, (p) => take(p), 0.9);         // return false to refuse
-arena.pickups[0].available;
-const zone = arena.watch(player, onEnter, onLeave); zone.update();
-arena.triggersAt(x, y, z);
-arena.shapes; arena.nodes; arena.meshes; arena.triangles; arena.bounds; arena.world; arena.def;
-arena.reset();                             // every pickup back
-arena.unload();                            // remove this level's nodes, meshes and colliders
-GKLevel.validate(def, { body, paletteSize });   // { errors, warnings }
+const level = GKLevel.load('country', { world, at: [-1270, 0, -1270] });
+level.heightAt(x, z); // world coordinates, null without land
+level.objects;       // {mesh,x,y,z,yaw,pitch,roll,scale,node}; radians
+level.look(hour, seconds); // complete environment; game owns the clock
+level.look();             // opening hour
+level.sampleLook(hour, seconds); // plain authored data, safe to mutate
+level.unload();
 ```
 
-One file, `assets/levels/<name>.level.json` (`asset-formats-v1.md` §Level),
-becomes both what you see and what stops you, so the two cannot disagree. Call
-`load` before the first `scene.draw()`, or again after `scene.reset()`. Call
-`unload()` to remove the level's nodes, meshes and colliders without affecting
-anything else in the scene or a shared `GKWorld`; calling `unload()` more than
-once is harmless. `mesh: false` builds collision only, for a server or a test.
-`GKLevel.TYPES`, `GKLevel.asset(name)`, `GKLevel.meshOf(def, piece)`,
-`GKLevel.trianglesOf(def, piece)` (its cost, without building it) and
-`GKLevel.rigOf(def)` are the pieces of it. `load` throws, before building
-anything, on a malformed definition or one with more triangles than a scene can
-hold.
+`load(source, opts)` accepts an asset name or format 2 object. `at` translates
+pieces, colliders, land, objects, spawns, pickups, triggers, bounds and point
+lights exactly once. `{objects:false}` or `{land:false}` resolves the data
+without drawing that section. `{mesh:false}` skips all rendering.
+Objects keep their own mesh/model pivot and use the authored rotation,
+alignment and rest rules from the asset format. Authoring previews and runtime
+placement use the same rotation, ground alignment and vertex-resting rules.
 
-`validate` is the same function `glyph dev` and `glyph pack` run on every bake.
-It refuses what cannot be played: a spawn point inside a crate or over a hole,
-a doorway nobody fits through, geometry outside the bounds.
+Returned members also include `def`, `world` (null without solid pieces or a
+supplied world), `nodes`, `meshes` (owned resources), `shapes`, `triangles`
+(owned land/piece geometry), `sizeX`, `sizeZ`, `bounds`, `spawns`, `pickups`,
+`triggers`, `spawnsFor(team)`, `spawnFor(team,avoid)`, `triggersAt(x,y,z)`,
+`watch(body,onEnter,onLeave)`, `updatePickups(dt,body,take,reach?)`, and
+`reset()` (restore pickups). Spawn selection chooses the point furthest from
+its nearest avoid target; missing teams throw. Trigger watchers report only
+enter/leave transitions. Returning false from take leaves a pickup available.
+
+`unload` is idempotent, frees owned nodes, land/piece meshes and colliders and
+tolerates resources already removed or a scene reset. Object resources remain
+shared in GK3's scene cache. `look` compiles tracks once, reuses private sample
+buffers, and does no new work when the sampled environment is unchanged.
+Resetting the scene or replacing its environment invalidates submission caches.
+
+`GKLevel.validate(def,{body,paletteSize,meshDefs})` returns `{errors,warnings}`;
+`meshDefs` maps names to rest-pose geometry for tooling without baked assets.
+`GKLevel.TYPES`, `asset(name)`, `meshOf(def,piece)`,
+`trianglesOf(def,piece)` and `rigOf(def)` expose piece generation and the
+base look's console rig. Loading refuses malformed data before drawing.
 
 ## GKCombat
 
@@ -924,6 +937,11 @@ function render() {
   GKPlay.plateLines(6, 4, TITLE, 'brightYellow', 'ink');
 }
 ```
+
+To get a name of unknown length onto a screen, use `GKHud.fitTitle(text,
+{ width, height })` (`hud-format-v1.md` §Titles that fit) rather than choosing
+a face by hand: it measures ANSI Shadow, wraps between words, and falls back to
+narrower faces without cutting anything off.
 
 ## The display-font catalog — 313 more faces
 

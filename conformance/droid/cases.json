@@ -7578,7 +7578,7 @@
           "kind": "memory",
           "input": {
             "naming": true,
-            "model": "kepler",
+            "model": "kitbash",
             "entities": [
               "rock",
               "plate",
@@ -7588,12 +7588,12 @@
           },
           "expected": {
             "names": [
-              "Doreen",
-              "Noodle",
-              "Waffles",
+              "Mavis",
+              "Stan",
+              "Walt",
               null
             ],
-            "recalled": "Doreen",
+            "recalled": "Mavis",
             "unchanged": true
           }
         }
